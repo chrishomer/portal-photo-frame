@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="18 18 72 72">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3B5BDB"/><stop offset="1" stop-color="#9C36B5"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="39" x2="0" y2="69" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFD43B"/><stop offset="1" stop-color="#FF8787"/></linearGradient>
+    <clipPath id="round"><rect x="18" y="18" width="72" height="72" rx="16"/></clipPath>
+  </defs>
+  <g clip-path="url(#round)">
+    <rect width="108" height="108" fill="url(#bg)"/>
+    <path fill="#000" fill-opacity=".2" d="M33,37h48a4,4 0 0 1 4,4v32a4,4 0 0 1 -4,4h-48a4,4 0 0 1 -4,-4v-32a4,4 0 0 1 4,-4z"/>
+    <path fill="#fff" d="M31,34h46a4,4 0 0 1 4,4v32a4,4 0 0 1 -4,4h-46a4,4 0 0 1 -4,-4v-32a4,4 0 0 1 4,-4z"/>
+    <rect x="32" y="39" width="44" height="30" fill="url(#sky)"/>
+    <circle cx="66" cy="48" r="5" fill="#FFF9DB"/>
+    <path fill="#748FFC" d="M32,69L32,59L44,49L52,56L59,51L76,62L76,69Z"/>
+    <path fill="#364FC7" d="M32,69L32,64L43,57L55,65L63,60L76,66L76,69Z"/>
+  </g>
+</svg>

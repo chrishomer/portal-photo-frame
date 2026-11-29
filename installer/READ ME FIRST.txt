@@ -1,0 +1,74 @@
+PHOTO FRAME FOR PORTAL
+======================
+
+Brings back a photo frame on your Meta Portal now that the original one has stopped working.
+
+- Opens by itself when the Portal goes idle, like the original photo frame did
+- Smooth transitions (pick one or Random) and a gentle pan and zoom
+- Landscape photos in landscape, portrait photos in portrait
+- Add photos from any phone or computer on the same Wi-Fi (upload page with a PIN)
+- Optional: keeps a Google Photos shared album in sync
+- Screen turns off in a dark room and back on when the lights come on
+- Starts again after the Portal restarts
+- No account, no ads, no tracking. Your photos stay on your Portal.
+
+Tested on Portal 10" (Android 10). Other Portal models should work but are untested.
+
+
+WHAT YOU NEED
+-------------
+- Your Portal and a USB-C cable that carries data (not a charge-only cable)
+- A Mac, Windows or Linux computer with internet (the installer downloads Google's ADB tool once)
+
+
+INSTALL
+-------
+1. On the Portal open Settings > Debug and turn on "ADB Enabled".
+2. Connect the Portal to the computer with the USB-C cable.
+3. Run the installer for your computer:
+     Mac or Linux:  double-click "Install on Mac or Linux.command"
+                    (Mac: if it says it can't be opened, right-click it > Open > Open)
+     Windows:       double-click "Install on Windows.bat"
+                    (if Windows SmartScreen appears: More info > Run anyway)
+4. If the Portal asks to allow USB debugging, tap Allow.
+5. When it says Done, Photo Frame is open on the Portal. Unplug the cable.
+
+
+ADD PHOTOS
+----------
+The Photo Frame screen on the Portal shows an address like http://192.168.1.23:8080 and a 4-digit PIN.
+Open that address in a browser on a phone or computer on the same Wi-Fi, enter the PIN, and add photos.
+
+For a Google Photos album: in Google Photos open the album > Share > Create link, then paste the link
+in the "Google Photos album" box on the upload page. New photos in the album appear on the Portal
+automatically (every 30 minutes by default, or press Sync now).
+
+To open the settings later: while photos are showing, press and hold on the screen for a second.
+A short tap closes the photo frame until the Portal is idle again.
+
+
+IF SOMETHING GOES WRONG
+-----------------------
+- "Waiting for the Portal..." never ends:
+    * Check ADB Enabled is on (Settings > Debug). Turn it off and on again, then unplug and replug.
+    * Try another cable or USB port. Many cables only charge.
+    * Close Chrome or other apps that might be using USB devices.
+    * Windows: install the Google USB Driver
+      (https://developer.android.com/studio/run/win-usb), then replug.
+- The photo frame doesn't open when the Portal is idle: run the installer again; it re-grants the
+  permissions. Then check the idle time in Photo Frame settings ("Start after the Portal is idle for").
+- Google Photos sync says "failed": check the link is a shared album link (photos.app.goo.gl/...) and
+  that link sharing is still on. Google may change its album page; if so, an app update will fix it.
+
+
+UNINSTALL
+---------
+With the Portal connected and ADB enabled:  adb uninstall io.github.patm85.photoframe
+(on Windows run it from the platform-tools folder the installer created: platform-tools\adb uninstall ...)
+
+
+MORE
+----
+Source code, updates and help: https://github.com/patm85/portal-photo-frame
+Free and open source (MIT license). Not affiliated with or endorsed by Meta.
+If it brings your Portal back to life, you can support it: https://github.com/sponsors/patm85

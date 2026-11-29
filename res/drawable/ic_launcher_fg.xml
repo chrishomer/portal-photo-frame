@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A white photo frame holding a sunset over mountains. Kept inside the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- soft shadow -->
+    <path android:fillColor="#33000000"
+        android:pathData="M33,37h48a4,4 0 0 1 4,4v32a4,4 0 0 1 -4,4h-48a4,4 0 0 1 -4,-4v-32a4,4 0 0 1 4,-4z" />
+    <!-- frame -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M31,34h46a4,4 0 0 1 4,4v32a4,4 0 0 1 -4,4h-46a4,4 0 0 1 -4,-4v-32a4,4 0 0 1 4,-4z" />
+    <!-- sky -->
+    <path android:pathData="M32,39h44v30h-44z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="0" android:startY="39" android:endX="0" android:endY="69">
+                <item android:offset="0" android:color="#FFFFD43B" />
+                <item android:offset="1" android:color="#FFFF8787" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- sun -->
+    <path android:fillColor="#FFFFF9DB"
+        android:pathData="M66,48m-5,0a5,5 0 1 0 10,0a5,5 0 1 0 -10,0" />
+    <!-- far hills -->
+    <path android:fillColor="#FF748FFC"
+        android:pathData="M32,69L32,59L44,49L52,56L59,51L76,62L76,69Z" />
+    <!-- near hills -->
+    <path android:fillColor="#FF364FC7"
+        android:pathData="M32,69L32,64L43,57L55,65L63,60L76,66L76,69Z" />
+</vector>

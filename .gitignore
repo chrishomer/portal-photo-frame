@@ -1,0 +1,11 @@
+# Build output and release files (releases go on the GitHub Releases page, not in the repo)
+build/
+dist/
+# Signing keys and passwords: NEVER commit these
+signing/
+*.keystore
+*.jks
+# Installer downloads
+platform-tools/
+platform-tools.zip
+.DS_Store

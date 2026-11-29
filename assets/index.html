@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16181d">
+<title>Photo Frame</title>
+<style>
+  :root {
+    --bg: #16181d; --card: #1f222a; --line: #2c303a; --text: #f2f3f5; --muted: #9aa0ab;
+    --accent: #4c8dff; --accent-press: #3a74d6; --danger: #ff5c5c; --ok: #3ecf8e;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 28px; margin: 0; letter-spacing: -0.01em; }
+  .meta { color: var(--muted); font-size: 14px; }
+
+  .drop { margin: 20px 0 8px; border: 2px dashed var(--line); border-radius: var(--radius);
+    background: var(--card); padding: 28px 16px; text-align: center; transition: border-color .15s, background .15s; }
+  .drop.over { border-color: var(--accent); background: #1d2635; }
+  .drop p { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px;
+    background: var(--accent); color: #fff; font: 600 17px/1 inherit; padding: 14px 26px; cursor: pointer; }
+  .btn:active { background: var(--accent-press); }
+  .btn svg { width: 20px; height: 20px; }
+  input[type=file] { display: none; }
+
+  .queue { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+  .queue li { background: var(--card); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .queue .row { display: flex; justify-content: space-between; gap: 10px; }
+  .queue .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .queue .state { color: var(--muted); flex: none; }
+  .queue .state.done { color: var(--ok); }
+  .queue .state.fail { color: var(--danger); }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+    margin: 32px 0 12px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  @media (max-width: 480px) { .grid { grid-template-columns: repeat(3, 1fr); gap: 4px; } }
+  .tile { position: relative; aspect-ratio: 1; background: var(--card); border-radius: 10px; overflow: hidden; }
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .3s; }
+  .tile img.loaded { opacity: 1; }
+  .del { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%; border: 0;
+    background: rgba(0,0,0,.6); color: #fff; font-size: 18px; line-height: 32px; cursor: pointer; padding: 0; }
+  .del:hover { background: var(--danger); }
+  .empty { color: var(--muted); text-align: center; padding: 32px 0; }
+
+  .card { background: var(--card); border-radius: var(--radius); padding: 18px 16px; }
+  .card p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  .field { display: flex; gap: 8px; flex-wrap: wrap; }
+  .field input, .field select { font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; min-width: 0; }
+  .field input { flex: 1 1 260px; }
+  .field input:focus, .field select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .row2 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .row2 label { color: var(--muted); font-size: 14px; }
+  .btn.small { font-size: 15px; padding: 11px 18px; }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  .btn.ghost:active { background: var(--line); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .status { margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .status.ok b { color: var(--ok); font-weight: 600; }
+  .status.fail { color: var(--danger); }
+
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted);
+    font-size: 14px; display: flex; gap: 6px 16px; flex-wrap: wrap; justify-content: center; }
+  footer a { color: var(--muted); }
+  footer a.support { color: #ff7eb6; text-decoration: none; font-weight: 600; }
+  .pin-wrap { position: fixed; inset: 0; background: rgba(10,11,14,.92); display: none;
+    align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+  .pin-wrap.show { display: flex; }
+  .pin { background: var(--card); border-radius: var(--radius); padding: 28px 24px; width: 100%; max-width: 340px; text-align: center; }
+  .pin h3 { margin: 0 0 6px; font-size: 22px; }
+  .pin p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .pin input { width: 100%; font: 600 32px/1 ui-monospace, Menlo, monospace; letter-spacing: .5em; text-align: center;
+    padding: 12px 0 12px .5em; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  .pin input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .pin .err { color: var(--danger); min-height: 20px; margin: 10px 0 4px; font-size: 14px; }
+  .pin .btn { width: 100%; justify-content: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Photo Frame</h1>
+    <span class="meta" id="meta">&nbsp;</span>
+  </header>
+
+  <section class="drop" id="drop">
+    <label class="btn" for="files">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Add photos
+    </label>
+    <input type="file" id="files" accept="image/*" multiple>
+    <p>or drag photos here · large photos are resized to fit the Portal</p>
+  </section>
+  <ul class="queue" id="queue"></ul>
+
+  <h2>Google Photos album</h2>
+  <section class="card">
+    <p>Paste the link of a shared album (Share → Create link). New photos added to the album appear on the
+      Portal automatically, and photos removed from the album are removed here too.</p>
+    <form class="field" id="albumForm">
+      <input id="albumUrl" type="url" placeholder="https://photos.app.goo.gl/…" autocomplete="off" spellcheck="false">
+      <button class="btn small" type="submit" id="albumSave">Save</button>
+    </form>
+    <div class="row2">
+      <label for="albumEvery">Check for changes every</label>
+      <select id="albumEvery"></select>
+      <button class="btn small ghost" type="button" id="albumSync">Sync now</button>
+      <button class="btn small ghost" type="button" id="albumRemove" hidden>Remove album</button>
+    </div>
+    <div class="status" id="albumStatus"></div>
+  </section>
+  <div class="grid" id="albumGrid" style="margin-top:8px"></div>
+
+  <h2>Uploaded photos</h2>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>No photos uploaded yet. Add some above.</div>
+
+  <footer id="footer" hidden>
+    <span id="ver"></span>
+    <a id="src" target="_blank" rel="noopener">Free and open source</a>
+    <a id="sup" class="support" target="_blank" rel="noopener" hidden>&#9829; Support this app</a>
+  </footer>
+</main>
+
+<div class="pin-wrap" id="pinWrap">
+  <form class="pin" id="pinForm">
+    <h3>Enter PIN</h3>
+    <p>Open Photo Frame on the Portal to see the PIN.</p>
+    <input id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required>
+    <div class="err" id="pinErr"></div>
+    <button class="btn" type="submit">Continue</button>
+  </form>
+</div>
+
+<script>
+(() => {
+  const MAX_SIDE = 2400;          // Portal screen is 1280 tall; this leaves room for the slow zoom
+  const KEEP_ORIGINAL_UNDER = 1.5e6;
+  const $ = id => document.getElementById(id);
+  // localStorage can be unavailable (private mode); the page still works, it just asks for the PIN again.
+  const store = {
+    get() { try { return localStorage.getItem('frame-pin') || ''; } catch (e) { return ''; } },
+    set(v) { try { localStorage.setItem('frame-pin', v); } catch (e) {} }
+  };
+  let pin = store.get();
+  let pinWaiters = [];
+
+  // ---------- PIN ----------
+  function askPin(message) {
+    $('pinErr').textContent = message || '';
+    $('pinWrap').classList.add('show');
+    setTimeout(() => $('pinInput').focus(), 50);
+    return new Promise(res => pinWaiters.push(res));
+  }
+  $('pinForm').addEventListener('submit', e => {
+    e.preventDefault();
+    pin = $('pinInput').value.trim();
+    store.set(pin);
+    $('pinWrap').classList.remove('show');
+    pinWaiters.splice(0).forEach(r => r());
+  });
+
+  async function api(method, path, body, onProgress) {
+    for (;;) {
+      if (!pin) await askPin();
+      const res = await xhr(method, path, body, onProgress);
+      if (res.status === 401) { pin = ''; store.set(''); await askPin('Wrong PIN, try again.'); continue; }
+      if (res.status === 429) { await askPin('Too many tries. Wait a minute, then try again.'); continue; }
+      return res;
+    }
+  }
+  function xhr(method, path, body, onProgress) {
+    return new Promise(resolve => {
+      const x = new XMLHttpRequest();
+      x.open(method, path);
+      x.setRequestHeader('X-PIN', pin);
+      if (onProgress) x.upload.onprogress = e => e.lengthComputable && onProgress(e.loaded / e.total);
+      x.onload = () => { let data = null; try { data = JSON.parse(x.responseText); } catch (_) {} resolve({ status: x.status, data }); };
+      x.onerror = () => resolve({ status: 0, data: null });
+      x.send(body || null);
+    });
+  }
+
+  // ---------- gallery ----------
+  async function refresh() {
+    const res = await api('GET', '/api/photos');
+    if (res.status !== 200 || !res.data) { $('meta').textContent = 'Portal not reachable'; return; }
+    const photos = res.data.photos;
+    if (res.data.source) {
+      $('ver').textContent = 'Photo Frame for Portal ' + (res.data.version || '');
+      $('src').href = res.data.source;
+      if (res.data.support) { $('sup').href = res.data.support; $('sup').hidden = false; }
+      $('footer').hidden = false;
+    }
+    $('meta').textContent = photos.length + ' uploaded'
+      + ' · ' + gb(res.data.freeBytes) + ' free';
+    $('empty').hidden = photos.length > 0;
+    const grid = $('grid');
+    const existing = new Map([...grid.children].map(t => [t.dataset.name, t]));
+    const frag = document.createDocumentFragment();
+    photos.forEach(p => {
+      let tile = existing.get(p.name);
+      if (!tile) tile = makeTile(p.name);
+      existing.delete(p.name);
+      frag.appendChild(tile);
+    });
+    existing.forEach(t => t.remove());
+    grid.appendChild(frag);
+  }
+
+  function makeTile(name) {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.dataset.name = name;
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.alt = name;
+    img.onload = () => img.classList.add('loaded');
+    img.src = '/thumb/' + encodeURIComponent(name) + '?pin=' + encodeURIComponent(pin);
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.title = 'Delete';
+    del.setAttribute('aria-label', 'Delete ' + name);
+    del.textContent = '×';
+    del.onclick = async () => {
+      if (!confirm('Delete this photo from the Portal?')) return;
+      const res = await api('DELETE', '/api/photos/' + encodeURIComponent(name));
+      if (res.status === 200) tile.remove(); else alert('Could not delete.');
+      refresh();
+    };
+    tile.append(img, del);
+    return tile;
+  }
+
+  // ---------- upload ----------
+  async function uploadAll(files) {
+    const list = [...files].filter(f => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
+    if (!list.length) return;
+    if (!pin) await askPin();
+    const rows = list.map(addRow);
+    for (let i = 0; i < list.length; i++) {
+      const row = rows[i];
+      try {
+        row.state('Preparing…');
+        const { blob, name } = await prepare(list[i]);
+        row.state('Uploading…');
+        const res = await api('PUT', '/api/photos/' + encodeURIComponent(name), blob, p => row.progress(p));
+        if (res.status === 200) { row.progress(1); row.state('Done', 'done'); }
+        else row.state(res.data && res.data.error ? res.data.error : 'Failed', 'fail');
+      } catch (e) {
+        row.state('Failed', 'fail');
+      }
+    }
+    refresh();
+    setTimeout(() => rows.forEach(r => r.doneAndRemove()), 4000);
+  }
+
+  // Resize big photos in the browser so uploads are quick and the Portal's storage lasts.
+  async function prepare(file) {
+    const name = file.name || ('photo-' + Date.now() + '.jpg');
+    const isJpeg = /jpe?g$/i.test(file.type) || /\.jpe?g$/i.test(name);
+    if (isJpeg && file.size < KEEP_ORIGINAL_UNDER) return { blob: file, name };
+    try {
+      const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+      if (scale === 1 && isJpeg) return { blob: file, name };
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * scale);
+      c.height = Math.round(bmp.height * scale);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+      if (!blob) throw new Error('encode');
+      return { blob, name: name.replace(/\.[^.]+$/, '') + '.jpg' };
+    } catch (_) {
+      return { blob: file, name };   // browser can't decode it (e.g. HEIC outside Safari): send as is
+    }
+  }
+
+  function addRow(file) {
+    const li = document.createElement('li');
+    li.innerHTML = '<div class="row"><span class="name"></span><span class="state">Waiting</span></div><div class="bar"><i></i></div>';
+    li.querySelector('.name').textContent = file.name;
+    $('queue').appendChild(li);
+    const st = li.querySelector('.state'), bar = li.querySelector('.bar i');
+    return {
+      state(t, cls) { st.textContent = t; st.className = 'state' + (cls ? ' ' + cls : ''); },
+      progress(p) { bar.style.width = Math.round(p * 100) + '%'; },
+      doneAndRemove() { if (st.classList.contains('done')) li.remove(); }
+    };
+  }
+
+  $('files').addEventListener('change', e => { uploadAll(e.target.files); e.target.value = ''; });
+  const drop = $('drop');
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => uploadAll(e.dataTransfer.files));
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => e.preventDefault());
+
+  // ---------- Google Photos album ----------
+  let albumPoll = null;
+  async function refreshAlbum() {
+    const res = await api('GET', '/api/album');
+    if (res.status !== 200 || !res.data) return;
+    const a = res.data;
+    const urlBox = $('albumUrl');
+    if (document.activeElement !== urlBox) urlBox.value = a.url;
+    const sel = $('albumEvery');
+    if (!sel.options.length) {
+      a.choices.forEach(m => sel.add(new Option(m < 60 ? m + ' minutes' : m < 1440 ? (m / 60) + (m === 60 ? ' hour' : ' hours') : 'day', m)));
+    }
+    sel.value = a.minutes;
+    const has = !!a.url;
+    $('albumSync').disabled = !has || a.busy;
+    $('albumRemove').hidden = !has;
+    const st = $('albumStatus');
+    if (!has) { st.className = 'status'; st.textContent = 'No album linked.'; }
+    else if (a.busy) { st.className = 'status'; st.textContent = 'Syncing…'; }
+    else {
+      st.className = 'status ' + (a.failed && !a.lastOk ? 'fail' : 'ok');
+      st.innerHTML = '';
+      if (a.title) { const b = document.createElement('b'); b.textContent = a.title; st.append(b, ' · '); }
+      st.append(a.status || '');
+      if (a.lastOk) st.append(' · checked ' + ago(a.lastOk));
+    }
+    // Album thumbnails (read-only: change the album in Google Photos)
+    const grid = $('albumGrid');
+    const existing = new Map([...grid.children].map(t => [t.dataset.name, t]));
+    const frag = document.createDocumentFragment();
+    a.photos.forEach(n => {
+      let tile = existing.get(n);
+      if (!tile) {
+        tile = document.createElement('div');
+        tile.className = 'tile'; tile.dataset.name = n;
+        const img = document.createElement('img');
+        img.loading = 'lazy'; img.alt = '';
+        img.onload = () => img.classList.add('loaded');
+        img.src = '/thumb/album/' + encodeURIComponent(n) + '?pin=' + encodeURIComponent(pin);
+        tile.append(img);
+      }
+      existing.delete(n);
+      frag.appendChild(tile);
+    });
+    existing.forEach(t => t.remove());
+    grid.appendChild(frag);
+    // Keep watching while a sync runs.
+    clearTimeout(albumPoll);
+    if (a.busy) albumPoll = setTimeout(refreshAlbum, 2000);
+  }
+  async function saveAlbum(url) {
+    const res = await api('POST', '/api/album', JSON.stringify({ url, minutes: +$('albumEvery').value || 30 }));
+    if (res.status !== 200) { alert(res.data && res.data.error || 'Could not save.'); return; }
+    setTimeout(refreshAlbum, 300);
+  }
+  $('albumForm').addEventListener('submit', e => { e.preventDefault(); $('albumUrl').blur(); saveAlbum($('albumUrl').value.trim()); });
+  $('albumEvery').addEventListener('change', () => saveAlbum($('albumUrl').value.trim()));
+  $('albumSync').addEventListener('click', async () => {
+    await api('POST', '/api/album/sync', '');
+    setTimeout(refreshAlbum, 300);
+  });
+  $('albumRemove').addEventListener('click', () => {
+    if (confirm('Stop syncing this album and remove its photos from the Portal? (Nothing changes in Google Photos.)')) {
+      $('albumUrl').value = '';
+      saveAlbum('');
+    }
+  });
+  function ago(t) {
+    const s = Math.max(0, (Date.now() - t) / 1000);
+    return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(t).toLocaleDateString();
+  }
+
+  function gb(b) { return b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.round(b / 1e6) + ' MB'; }
+
+  refresh().then(refreshAlbum);
+})();
+</script>
+</body>
+</html>
