@@ -142,6 +142,7 @@ public class SettingsActivity extends Activity {
         String version = "";
         try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) {}
         TextView about = text("Photo Frame for Portal " + version + "\nFree and open source: " + Links.SOURCE
+                + "\n\nKnow another Portal owner? They can install it from\n" + Links.SHARE
                 + (Links.SUPPORT.isEmpty() ? "" : "\n\nEnjoying it? You can support the app at\n" + Links.SUPPORT), 15);
         about.setTextColor(0xFFB0B4BC);
         about.setLineSpacing(0, 1.2f);

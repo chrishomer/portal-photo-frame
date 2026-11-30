@@ -9,3 +9,6 @@ signing/
 platform-tools/
 platform-tools.zip
 .DS_Store
+
+# Demo photos from Pexels: used for screenshots only, not redistributed
+artwork/demo-photos/

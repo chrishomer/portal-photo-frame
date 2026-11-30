@@ -71,6 +71,10 @@
   footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted);
     font-size: 14px; display: flex; gap: 6px 16px; flex-wrap: wrap; justify-content: center; }
   footer a { color: var(--muted); }
+  .share { margin-top: 40px; background: var(--card); border-radius: var(--radius); padding: 18px 20px;
+    text-align: center; font-size: 15px; }
+  .share p { margin: 0 0 10px; }
+  .share code { display: block; margin-bottom: 12px; color: var(--accent); word-break: break-all; font-size: 15px; }
   footer a.support { color: #ff7eb6; text-decoration: none; font-weight: 600; }
   .pin-wrap { position: fixed; inset: 0; background: rgba(10,11,14,.92); display: none;
     align-items: center; justify-content: center; padding: 16px; z-index: 10; }
@@ -123,6 +127,12 @@
   <h2>Uploaded photos</h2>
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty" hidden>No photos uploaded yet. Add some above.</div>
+
+  <section class="share" id="share" hidden>
+    <p>Know someone else with a Portal? Send them this link. They can install the app in a few minutes.</p>
+    <code id="shareUrl"></code>
+    <button class="btn small ghost" id="shareBtn" type="button">Share link</button>
+  </section>
 
   <footer id="footer" hidden>
     <span id="ver"></span>
@@ -190,6 +200,19 @@
     });
   }
 
+  // ---------- share ----------
+  $('shareBtn').onclick = async () => {
+    const url = $('shareUrl').textContent;
+    const text = 'Bring the photo frame back to your Meta Portal: ' + url;
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Photo Frame for Portal', text, url }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url); $('shareBtn').textContent = 'Link copied'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents($('shareUrl'));
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); $('shareBtn').textContent = 'Copy the selected link'; }
+    setTimeout(() => { $('shareBtn').textContent = 'Share link'; }, 2500);
+  };
+
   // ---------- gallery ----------
   async function refresh() {
     const res = await api('GET', '/api/photos');
@@ -200,6 +223,7 @@
       $('src').href = res.data.source;
       if (res.data.support) { $('sup').href = res.data.support; $('sup').hidden = false; }
       $('footer').hidden = false;
+      if (res.data.share) { $('shareUrl').textContent = res.data.share; $('share').hidden = false; }
     }
     $('meta').textContent = photos.length + ' uploaded'
       + ' · ' + gb(res.data.freeBytes) + ' free';

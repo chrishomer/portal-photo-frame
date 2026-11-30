@@ -22,5 +22,10 @@ chmod +x "$STAGE/Install on Mac or Linux.command"
 rm -f "dist/$NAME.zip"
 (cd build/release && zip -q -r -X "../../dist/$NAME.zip" "$NAME")
 (cd dist && shasum -a 256 "$NAME.apk" "$NAME.zip" > "$NAME-SHA256.txt")
+# The web installer (docs/, served by GitHub Pages) always offers the newest release.
+rm -f docs/PhotoFrameForPortal-*.apk
+cp "dist/$NAME.apk" docs/
+SUM=$(shasum -a 256 "docs/$NAME.apk" | cut -d' ' -f1)
+printf '{"version":"%s","apk":"%s.apk","sha256":"%s"}\n' "$VER" "$NAME" "$SUM" > docs/app.json
 echo "Release ready:"; ls -la dist/ | grep "$NAME"
 cat "dist/$NAME-SHA256.txt"

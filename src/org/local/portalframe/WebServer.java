@@ -260,6 +260,7 @@ final class WebServer {
         return sb.append("],\"freeBytes\":").append(free)
                 .append(",\"version\":\"").append(json(version))
                 .append("\",\"source\":\"").append(json(Links.SOURCE))
+                .append("\",\"share\":\"").append(json(Links.SHARE))
                 .append("\",\"support\":\"").append(json(Links.SUPPORT)).append("\"}").toString();
     }
 

@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Frame for Portal: bring back the photo frame on your Meta Portal</title>
+<meta name="description" content="Meta Portal photo frame not working? This free app brings it back: your photos when the Portal is idle, Google Photos shared albums, transitions. Install from your browser in minutes.">
+<meta property="og:title" content="Photo Frame for Portal">
+<meta property="og:description" content="Bring the photo frame back to your Meta Portal. Free, open source, installs from your browser.">
+<meta property="og:image" content="https://patm85.github.io/portal-photo-frame/img/social.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #16181d; --muted: #5d6470; --line: #e2e5ea;
+    --accent: #2f6df6; --accent-text: #ffffff; --ok: #12935a; --danger: #d23b3b; --warn-bg: #fff6e0;
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111318; --card: #1b1e25; --text: #eef0f4; --muted: #a1a7b3; --line: #2b2f38;
+      --accent: #5b8cff; --accent-text: #0c0e12; --ok: #3ccf8e; --danger: #ff6b6b; --warn-bg: #2d2615;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 0 16px 48px; }
+  a { color: var(--accent); }
+  header.hero { text-align: center; padding: 48px 0 24px; }
+  header.hero img.logo { width: 96px; height: 96px; border-radius: 22px; }
+  h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; margin: 16px 0 10px; letter-spacing: -0.02em; }
+  .lead { font-size: 19px; color: var(--muted); max-width: 640px; margin: 0 auto; }
+  .shots { margin: 32px 0 8px; }
+  .shots img { width: 100%; height: auto; border-radius: 12px; display: block; background: #000; }
+  .shots .row { display: grid; grid-template-columns: 1fr 2.6fr; gap: 14px; margin-top: 18px; align-items: start; }
+  .shots .phone img { max-height: 520px; object-fit: cover; object-position: top; }
+  .caption { font-size: 14px; color: var(--muted); text-align: center; margin-top: 6px; }
+  @media (max-width: 640px) { .shots .row { grid-template-columns: 1fr; } .shots .phone img { max-height: 420px; } }
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 32px 0; padding: 0; list-style: none; }
+  .features li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 16px; }
+  .features b { display: block; margin-bottom: 2px; }
+  h2 { font-size: 28px; margin: 48px 0 12px; letter-spacing: -0.01em; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  ol.steps > li { position: relative; padding: 0 0 22px 52px; counter-increment: s; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 34px; height: 34px;
+    border-radius: 50%; background: var(--accent); color: var(--accent-text); font-weight: 700;
+    display: flex; align-items: center; justify-content: center; }
+  ol.steps > li:last-child { padding-bottom: 0; }
+  .hint { color: var(--muted); font-size: 15px; margin: 4px 0 0; }
+  button.big { font: inherit; font-size: 19px; font-weight: 650; border: 0; border-radius: 999px; cursor: pointer;
+    background: var(--accent); color: var(--accent-text); padding: 15px 30px; margin-top: 6px; }
+  button.big:disabled { opacity: .55; cursor: default; }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 16px 0 6px; }
+  .progress div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  #status { margin-top: 14px; font-size: 16px; }
+  #status.ok { color: var(--ok); font-weight: 600; }
+  #status.err { color: var(--danger); }
+  .notice { background: var(--warn-bg); border-radius: 12px; padding: 14px 16px; margin-top: 16px; font-size: 15px; }
+  .done { display: none; margin-top: 18px; }
+  .done.show { display: block; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p, details ul { margin: 10px 0 4px; color: var(--muted); font-size: 16px; }
+  code { background: var(--line); border-radius: 6px; padding: 1px 6px; font-size: 15px; }
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted);
+    font-size: 15px; text-align: center; }
+  footer a { color: var(--muted); }
+  footer a.support { color: #e0447f; font-weight: 600; text-decoration: none; }
+  .version { color: var(--muted); font-size: 14px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <img class="logo" src="img/icon.png" alt="">
+    <h1>Bring the photo frame back to your Meta Portal</h1>
+    <p class="lead">Meta switched off the Portal's photo frame. <b>Photo Frame for Portal</b> brings it back:
+      your photos appear whenever the Portal is idle, just like before. Free, no account, no ads.</p>
+  </header>
+
+  <div class="shots">
+    <img src="img/slideshow.gif" alt="The photo frame on a Portal, changing photos with a transition" width="520" height="325">
+    <div class="caption">Opens by itself when the Portal goes idle</div>
+    <div class="row">
+      <div class="phone"><img src="img/upload-page.jpg" alt="Upload page in a phone browser" width="780" height="1688" loading="lazy">
+        <div class="caption">Add photos from your phone</div></div>
+      <div><img src="img/settings.jpg" alt="Settings on the Portal" width="1280" height="800" loading="lazy">
+        <div class="caption">Transitions, dark-room sleep and more</div></div>
+    </div>
+  </div>
+
+  <ul class="features">
+    <li><b>Starts by itself</b>When the Portal goes idle, and again after a restart.</li>
+    <li><b>Add photos over Wi-Fi</b>From any phone or computer, protected by a PIN.</li>
+    <li><b>Google Photos albums</b>Link a shared album; new photos show up automatically.</li>
+    <li><b>Beautiful transitions</b>Fade, slide, push, zoom, flip, wipe, circle, or random.</li>
+    <li><b>Right way round</b>Landscape photos in landscape, portrait in portrait.</li>
+    <li><b>Private</b>No camera, no account, no tracking. Photos stay on your Portal.</li>
+  </ul>
+
+  <h2 id="install">Install in 3 steps</h2>
+  <div class="card">
+    <ol class="steps">
+      <li><b>On the Portal:</b> open <b>Settings → Debug</b> and turn on <b>ADB Enabled</b>.
+        <p class="hint">This lets a computer install apps. You can turn it off again afterwards.</p></li>
+      <li><b>Connect the Portal to this computer</b> with a USB-C cable.
+        <p class="hint">Use a data cable; some cables only charge. Use Chrome or Edge on Windows, Mac, Linux or a Chromebook.</p></li>
+      <li>
+        <button class="big" id="go" type="button">Install on my Portal</button>
+        <p class="hint">Your browser asks which device to use: pick <b>Portal</b>. If the Portal asks
+          <b>"Allow USB debugging?"</b>, tap <b>Allow</b>.</p>
+        <div class="progress" id="bar" hidden><div></div></div>
+        <div id="status" role="status" aria-live="polite"></div>
+        <div class="notice" id="nousb" hidden>
+          This browser can't talk to USB devices. Open this page in <b>Google Chrome</b> or <b>Microsoft Edge</b>
+          on a computer, or use the <a href="#manual">downloadable installer</a>.</div>
+        <div class="done card" id="done">
+          <b>Done! Photo Frame is open on your Portal.</b>
+          <ul>
+            <li><b>Add photos:</b> the Portal shows an address like <code>http://192.168.1.23:8080</code> and a PIN.
+              Open it in a browser on a phone or computer on the same Wi-Fi.</li>
+            <li><b>Google Photos:</b> paste a shared album link on that same page.</li>
+            <li><b>Settings:</b> while photos are showing, press and hold the screen for a second.</li>
+            <li>You can unplug the Portal now, and turn ADB off if you like.</li>
+          </ul>
+        </div>
+      </li>
+    </ol>
+    <div class="version" id="version"></div>
+  </div>
+
+  <h2>Questions</h2>
+  <details><summary>The browser doesn't list my Portal</summary>
+    <ul>
+      <li>Check ADB Enabled is on under Settings → Debug, then unplug and plug the cable in again.</li>
+      <li>Try another USB-C cable or port. Charge-only cables don't work.</li>
+      <li>On Linux, your user may need permission for USB devices (the <code>android-udev-rules</code> package).</li>
+    </ul></details>
+  <details><summary>"Another program is using the Portal's USB connection"</summary>
+    <p>Only one program can talk to the Portal at a time. Close Android Studio or any ADB tool, or run
+      <code>adb kill-server</code>, then click Install again.</p></details>
+  <details><summary>Is this safe? What does it change?</summary>
+    <p>It installs one app and gives it two permissions: to show over the Portal's idle screen and to adjust
+      the idle timeout. It doesn't change Meta's software, and you can uninstall it under Settings → Apps.
+      The installer runs entirely in your browser; nothing is sent anywhere. The app is
+      <a href="https://github.com/patm85/portal-photo-frame">open source</a>.</p></details>
+  <details><summary>Which Portals does it work on?</summary>
+    <p>Tested on the Portal 10". Portal+, Portal Go and Portal Mini should work too.
+      <a href="https://github.com/patm85/portal-photo-frame/issues">Tell us how it went</a>.</p></details>
+  <details><summary>How do I update?</summary>
+    <p>Come back to this page and click Install again. Your photos, album link and settings stay.</p></details>
+  <details id="manual"><summary>Install without this page</summary>
+    <p>Download the zip from <a href="https://github.com/patm85/portal-photo-frame/releases/latest">Releases</a>,
+      unzip it and run <b>Install on Mac or Linux.command</b> or <b>Install on Windows.bat</b>.
+      It fetches Google's ADB tool if needed. Or with ADB:</p>
+    <p><code>adb install -r -g PhotoFrameForPortal.apk</code><br>
+      <code>adb shell appops set io.github.patm85.photoframe SYSTEM_ALERT_WINDOW allow</code><br>
+      <code>adb shell appops set io.github.patm85.photoframe WRITE_SETTINGS allow</code></p></details>
+
+  <footer>
+    <p><a href="https://github.com/patm85/portal-photo-frame">Source code</a> ·
+      <a href="https://github.com/patm85/portal-photo-frame/issues">Report a problem</a> ·
+      <a class="support" href="https://github.com/sponsors/patm85">&#9829; Support this app</a></p>
+    <p>Free and open source (MIT). Not affiliated with Meta. "Portal" is a trademark of Meta Platforms, Inc.</p>
+  </footer>
+</main>
+
+<script type="module">
+import { Adb, AdbKey, AdbError, usbSupported } from './adb.js';
+
+const PKG = 'io.github.patm85.photoframe';
+const $ = id => document.getElementById(id);
+let app = null;
+
+fetch('app.json', { cache: 'no-cache' }).then(r => r.json()).then(j => {
+  app = j;
+  $('version').textContent = 'Version ' + j.version;
+}).catch(() => {});
+
+if (!usbSupported()) { $('go').disabled = true; $('nousb').hidden = false; }
+
+function status(text, kind) {
+  $('status').textContent = text;
+  $('status').className = kind || '';
+}
+function progress(p) {
+  $('bar').hidden = p == null;
+  if (p != null) $('bar').firstElementChild.style.width = Math.round(p * 100) + '%';
+}
+
+async function sha256(bytes) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(h, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function loadApk() {
+  if (!app) app = await (await fetch('app.json', { cache: 'no-cache' })).json();
+  const res = await fetch(app.apk, { cache: 'no-cache' });
+  if (!res.ok) throw new Error('Could not download the app (' + res.status + ').');
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (app.sha256 && (await sha256(bytes)) !== app.sha256) throw new Error('The downloaded app is damaged. Reload the page and try again.');
+  return bytes;
+}
+
+$('go').onclick = async () => {
+  let adb = null;
+  $('go').disabled = true;
+  $('done').classList.remove('show');
+  progress(null);
+  try {
+    status('Getting the app ready…');
+    const apk = await loadApk();
+    const key = await AdbKey.load();
+
+    status('Pick your Portal in the box your browser shows.');
+    let device;
+    try { device = await Adb.request(); }
+    catch (e) {
+      status(e && e.name === 'NotFoundError'
+        ? 'No Portal picked. If it wasn\'t in the list: check ADB Enabled, unplug and plug in again, then try again.'
+        : 'This browser could not open the USB device list (' + (e && e.message || e) + '). Try Chrome or Edge.', 'err');
+      return;
+    }
+
+    adb = new Adb(device);
+    status('Connecting…');
+    await adb.open();
+    await adb.connect(key, () => status('Look at your Portal and tap "Allow" (tick "Always allow from this computer" to skip this next time).'));
+
+    const model = adb.props['ro.product.model'] || device.productName || 'device';
+    if (!/portal/i.test(model) && !confirm('This device calls itself "' + model + '", not a Portal. Install anyway?')) {
+      status('Cancelled.'); return;
+    }
+
+    const before = await adb.shell('dumpsys package ' + PKG + ' | grep versionName');
+    const had = (before.match(/versionName=(\S+)/) || [])[1];
+
+    status('Installing on your ' + model + '…');
+    progress(0);
+    const out = await adb.install(apk, '-r -g', (sent, total) => progress(sent / total * 0.9));
+    if (!/Success/.test(out)) throw new Error('The Portal refused the app: ' + (out || 'no answer'));
+    progress(0.95);
+
+    status('Setting permissions…');
+    await adb.shell('appops set ' + PKG + ' SYSTEM_ALERT_WINDOW allow; appops set ' + PKG + ' WRITE_SETTINGS allow');
+    await adb.shell('am start -n ' + PKG + '/org.local.portalframe.SettingsActivity');
+    progress(1);
+
+    status(had ? 'Updated from version ' + had + ' to ' + app.version + '.' : 'Installed version ' + app.version + '.', 'ok');
+    $('done').classList.add('show');
+  } catch (e) {
+    progress(null);
+    let msg = e && e.message ? e.message : String(e);
+    if (e instanceof AdbError && e.code === 'busy') msg += ' Close Android Studio or other ADB tools (or run "adb kill-server"), unplug and replug, then try again.';
+    else if (e && e.name === 'NetworkError') msg = 'The USB connection dropped. Unplug, plug in again and try once more.';
+    else if (e && e.name === 'SecurityError') msg = 'The browser blocked USB access. Try Chrome or Edge, or the downloadable installer below.';
+    status(msg, 'err');
+  } finally {
+    if (adb) await adb.close();
+    $('go').disabled = !usbSupported();
+  }
+};
+</script>
+</body>
+</html>
