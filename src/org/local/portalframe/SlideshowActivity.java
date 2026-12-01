@@ -64,6 +64,13 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
     private int screenW, screenH;
 
     private boolean asleep;
+    private boolean resumePending = true;  // first photo: the one that was on screen last time
+    private boolean decoding;              // a photo is being prepared
+    private int swipeDir;                  // for the next transition: +1 new photo from the right, -1 from the left
+    private float downX, downY;
+    private boolean dragging;
+    private long transitionUntil;          // uptime when the running transition is over
+    private android.view.VelocityTracker velocity;
     private boolean asleepForDark;
     private long lastMotionAt;
     private long darkSince = -1;
@@ -206,15 +213,44 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
 
     // ---------- slides ----------
 
-    private void showNext() {
+    private void showNext() { show(0); }
+
+    /** step 0: automatic (or resuming where the frame stopped), +1: swiped to the next photo, -1: swiped back. */
+    private void show(final int step) {
         handler.removeCallbacks(nextSlide);
         final int want = wantedShape();
         final boolean shuffle = prefs.shuffle();
+        final boolean resume = resumePending && step == 0;
+        resumePending = false;
+        decoding = true;
         decoder.execute(() -> {
             // Picking reads photo headers to know their shape, so it runs off the main thread.
-            final File f = library.next(shuffle, want);
+            File pickedFile;
+            if (step < 0) {
+                pickedFile = library.previous();
+            } else {
+                pickedFile = resume ? library.current() : null;
+                if (pickedFile != null && want != PhotoLibrary.ANY) {
+                    int s = library.shape(pickedFile);
+                    if (s != PhotoLibrary.ANY && s != want) pickedFile = null;
+                }
+                if (pickedFile == null) pickedFile = library.next(shuffle, want);
+                else Log.i(Prefs.TAG, "resuming at " + pickedFile.getName());
+            }
+            final File f = pickedFile;
+            if (f == null && step < 0) {
+                // Already at the first photo: spring back.
+                handler.post(() -> {
+                    decoding = false;
+                    if (isFinishing()) return;
+                    if (current >= 0) slides[current].animate().translationX(0).setDuration(250).start();
+                    handler.postDelayed(nextSlide, prefs.slideSeconds() * 1000L);
+                });
+                return;
+            }
             if (f == null) {
                 handler.post(() -> {
+                    decoding = false;
                     if (isFinishing()) return;
                     String addr = WebServer.address(this);
                     message.setText("No photos yet.\n\n" + (addr == null
@@ -238,11 +274,14 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
             }
             final Bitmap p = photo, bk = back;
             handler.post(() -> {
+                decoding = false;
                 if (isFinishing()) return;
                 if (p == null) { handler.postDelayed(nextSlide, 500); return; }
                 message.setVisibility(View.GONE);
                 shownShape = shape;
+                swipeDir = step;
                 crossFadeTo(p, bk);
+                swipeDir = 0;
                 handler.postDelayed(nextSlide, prefs.slideSeconds() * 1000L);
             });
         });
@@ -312,8 +351,12 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
         if (running != null) { running.cancel(); running = null; }
         final View in = slides[next];
         final View out = old >= 0 ? slides[old] : null;
+        // A swipe carries on from where the finger left the photo.
+        final boolean swipe = swipeDir != 0 && out != null;
+        final float outX = out != null ? out.getTranslationX() : 0f;
         reset(in);
         if (out != null) reset(out);
+        if (swipe) out.setTranslationX(outX);
 
         final Runnable done = () -> {
             if (out == null) return;
@@ -323,10 +366,11 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
             backs[old].setImageDrawable(null);
         };
 
-        if (!prefs.transitionsOn()) { done.run(); return; }
+        if (!prefs.transitionsOn() && !swipe) { done.run(); return; }
 
-        // The first photo after waking always just fades in from black.
-        int style = out == null ? T_FADE : pickStyle();
+        // The first photo after waking always just fades in from black; a swipe always pushes.
+        int style = swipe ? T_PUSH : out == null ? T_FADE : pickStyle();
+        transitionUntil = SystemClock.uptimeMillis() + (swipe ? 420 : 1800);
         lastStyle = style;
         Log.i(Prefs.TAG, "transition: " + Prefs.TRANSITION_NAMES[style]);
         int w = in.getWidth() > 0 ? in.getWidth() : screenW;
@@ -336,6 +380,7 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
         // Direction for slide / push / wipe: 0 from right, 1 from left, 2 from bottom, 3 from top.
         int dir = random.nextInt(4);
         float fx = dir == 0 ? 1 : dir == 1 ? -1 : 0, fy = dir == 2 ? 1 : dir == 3 ? -1 : 0;
+        if (swipe) { fx = swipeDir; fy = 0; }
 
         switch (style) {
             case T_SLIDE:
@@ -343,13 +388,16 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
                 in.animate().translationX(0).translationY(0).setDuration(1100)
                         .setInterpolator(ease).withEndAction(done).start();
                 break;
-            case T_PUSH:
-                in.setTranslationX(fx * w); in.setTranslationY(fy * h);
-                out.animate().translationX(-fx * w).translationY(-fy * h).setDuration(1100)
-                        .setInterpolator(smooth).start();
-                in.animate().translationX(0).translationY(0).setDuration(1100)
-                        .setInterpolator(smooth).withEndAction(done).start();
+            case T_PUSH: {
+                long ms = swipe ? 380 : 1100;
+                android.view.animation.Interpolator ip = swipe ? ease : smooth;
+                in.setTranslationX(outX + fx * w); in.setTranslationY(fy * h);
+                out.animate().translationX(-fx * w).translationY(-fy * h).setDuration(ms)
+                        .setInterpolator(ip).start();
+                in.animate().translationX(0).translationY(0).setDuration(ms)
+                        .setInterpolator(ip).withEndAction(done).start();
                 break;
+            }
             case T_ZOOM:
                 in.setAlpha(0f); in.setScaleX(1.3f); in.setScaleY(1.3f);
                 out.animate().scaleX(0.92f).scaleY(0.92f).setDuration(1400).setInterpolator(ease).start();
@@ -479,19 +527,68 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        if (e.getAction() != MotionEvent.ACTION_UP) return true;
-        if (asleep) {
-            lastMotionAt = SystemClock.elapsedRealtime();
-            wakeUp("touch");
-        } else if (e.getEventTime() - e.getDownTime() >= HOLD_FOR_SETTINGS_MS) {
-            // Press and hold: open the settings (the Portal may not list sideloaded apps).
-            Log.i(Prefs.TAG, "settings opened by press and hold");
-            startActivity(new android.content.Intent(this, SettingsActivity.class)
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
-            finish();
-        } else {
-            Log.i(Prefs.TAG, "closed by touch");
-            finish();
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                downX = e.getX(); downY = e.getY();
+                dragging = false;
+                if (velocity != null) velocity.recycle();
+                velocity = android.view.VelocityTracker.obtain();
+                velocity.addMovement(e);
+                return true;
+
+            case MotionEvent.ACTION_MOVE: {
+                if (velocity != null) velocity.addMovement(e);
+                float dx = e.getX() - downX, dy = e.getY() - downY;
+                int slop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
+                if (!dragging && !asleep && current >= 0 && !decoding && SystemClock.uptimeMillis() > transitionUntil
+                        && Math.abs(dx) > slop * 2 && Math.abs(dx) > Math.abs(dy)) {
+                    dragging = true;
+                    handler.removeCallbacks(nextSlide);
+                    downX = e.getX() - (dx > 0 ? slop * 2 : -slop * 2);   // no jump when the drag starts
+                }
+                if (dragging) slides[current].setTranslationX(e.getX() - downX);
+                return true;
+            }
+
+            case MotionEvent.ACTION_CANCEL:
+                if (dragging && current >= 0) slides[current].animate().translationX(0).setDuration(250).start();
+                dragging = false;
+                return true;
+
+            case MotionEvent.ACTION_UP:
+                lastMotionAt = SystemClock.elapsedRealtime();
+                if (dragging) {
+                    dragging = false;
+                    float dx = e.getX() - downX, vx = 0;
+                    if (velocity != null) {
+                        velocity.addMovement(e);
+                        velocity.computeCurrentVelocity(1000);
+                        vx = velocity.getXVelocity();
+                    }
+                    float min = getResources().getDisplayMetrics().density * 600;
+                    boolean flung = Math.abs(vx) > min && Math.signum(vx) == Math.signum(dx);
+                    if (Math.abs(dx) > screenW * 0.18f || flung) {
+                        Log.i(Prefs.TAG, dx < 0 ? "swiped to next photo" : "swiped to previous photo");
+                        show(dx < 0 ? 1 : -1);
+                    } else {
+                        slides[current].animate().translationX(0).setDuration(250).start();
+                        handler.postDelayed(nextSlide, prefs.slideSeconds() * 1000L);
+                    }
+                    return true;
+                }
+                if (asleep) {
+                    wakeUp("touch");
+                } else if (e.getEventTime() - e.getDownTime() >= HOLD_FOR_SETTINGS_MS) {
+                    // Press and hold: open the settings (the Portal may not list sideloaded apps).
+                    Log.i(Prefs.TAG, "settings opened by press and hold");
+                    startActivity(new android.content.Intent(this, SettingsActivity.class)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                    finish();
+                } else {
+                    Log.i(Prefs.TAG, "closed by touch");
+                    finish();
+                }
+                return true;
         }
         return true;
     }

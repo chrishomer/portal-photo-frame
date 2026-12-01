@@ -19,6 +19,8 @@ Your photos appear whenever the Portal is idle, just like before Meta switched t
 - **Add photos over Wi-Fi** from any phone or computer, on a simple upload page protected by a PIN
 - **Google Photos shared albums**: link an album and new photos show up on the Portal automatically
 - **Transitions**: cross-fade, slide, push, zoom, flip, wipe, circle reveal, or Random, plus a gentle pan and zoom
+- **Swipe** left or right to flip through photos, like the original frame
+- **Picks up where it stopped**: the next time the frame comes on, it continues from the same photo
 - **Right way round**: landscape photos when the Portal is landscape, portrait photos when it's portrait
 - **Dark room sleep**: the screen turns off when the lights go out and back on when they come on (light sensor, no camera)
 - Clock and date, shuffle, time per photo, all adjustable
@@ -54,7 +56,7 @@ Nothing to download. Works on Windows, Mac, Linux and Chromebooks. If the Portal
 ### Or with ADB
 
 ```bash
-adb install -r -g PhotoFrameForPortal-1.2.apk
+adb install -r -g PhotoFrameForPortal-1.3.apk
 adb shell appops set io.github.patm85.photoframe SYSTEM_ALERT_WINDOW allow
 adb shell appops set io.github.patm85.photoframe WRITE_SETTINGS allow
 ```
@@ -67,6 +69,7 @@ The two permissions let the app show over the Portal's idle screen and adjust th
   Open it in a browser on the same Wi-Fi.
 - **Google Photos album:** in Google Photos, open the album → Share → Create link, and paste the link
   on the upload page. It checks for changes every 30 minutes (adjustable) and whenever the frame starts.
+- **Swipe** left for the next photo, right for the previous one.
 - **Settings:** while photos are showing, press and hold the screen for a second. A short tap closes
   the frame until the Portal is idle again.
 - **Update:** install again the same way. Photos, album link and settings stay.
@@ -113,6 +116,7 @@ Bug reports and ideas are welcome under [Issues](https://github.com/patm85/porta
 
 ## Changes
 
+- **1.3**: swipe left or right between photos; the slideshow continues where it stopped, even after a restart.
 - **1.2**: one-click install from the browser; "share with a friend" link on the upload page and in Settings.
 - **1.1**: first public release. Orientation-matched photos, new logo, press and hold for settings, installers.
 - **1.0**: idle start, transitions, dark-room sleep, upload page, Google Photos album sync, starts after reboot.

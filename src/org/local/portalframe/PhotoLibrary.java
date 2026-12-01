@@ -1,6 +1,7 @@
 package org.local.portalframe;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
@@ -18,17 +19,65 @@ import java.util.Locale;
  *   Photos/  uploaded from the web page (or adb)
  *   Album/   copies of the Google Photos shared album, managed by AlbumSync
  * The slideshow shows both.
+ *
+ * The play order is remembered across restarts: the photos still to come in this round, and a
+ * history of the ones shown (for swiping back), with the position in it. So the frame picks up
+ * where it stopped instead of starting over.
  */
 final class PhotoLibrary {
     private final File dir;
     private final File albumDir;
     private final List<File> queue = new ArrayList<>();
+    private static final int HISTORY_MAX = 100;
+    private final List<File> history = new ArrayList<>();
+    private int pos = -1;                       // index in history of the photo on screen
+    private final SharedPreferences state;
 
     PhotoLibrary(Context c) {
         dir = new File(c.getExternalFilesDir(null), "Photos");
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
         albumDir = AlbumSync.dir(c);
+        state = c.getSharedPreferences("play_order", Context.MODE_PRIVATE);
+        load();
+    }
+
+    private synchronized void load() {
+        for (String p : state.getString("queue", "").split("\n")) {
+            if (p.isEmpty()) continue;
+            File f = new File(p);
+            if (f.exists()) queue.add(f);
+        }
+        for (String p : state.getString("history", "").split("\n")) {
+            if (!p.isEmpty()) history.add(new File(p));
+        }
+        pos = Math.min(state.getInt("pos", -1), history.size() - 1);
+    }
+
+    private void save() {
+        state.edit().putString("queue", join(queue)).putString("history", join(history)).putInt("pos", pos).apply();
+    }
+
+    private static String join(List<File> files) {
+        StringBuilder sb = new StringBuilder();
+        for (File f : files) sb.append(f.getPath()).append('\n');
+        return sb.toString();
+    }
+
+    /** The photo that was on screen last (also after a restart), or null. */
+    synchronized File current() {
+        if (pos >= 0 && pos < history.size() && history.get(pos).exists()) return history.get(pos);
+        return null;
+    }
+
+    /** One step back in the history of shown photos, or null at the start of it. */
+    synchronized File previous() {
+        while (pos > 0) {
+            File f = history.get(--pos);
+            if (f.exists()) { save(); return f; }
+            history.remove(pos);                // gone since: drop it; pos now points one further on
+        }
+        return null;
     }
 
     File dir() { return dir; }
@@ -64,6 +113,24 @@ final class PhotoLibrary {
      * The folders are rescanned whenever a round is finished, so new photos show up.
      */
     synchronized File next(boolean shuffle, int want) {
+        // After swiping back, going forward again replays the history first.
+        for (int j = pos + 1; j < history.size(); j++) {
+            File f = history.get(j);
+            if (!f.exists()) continue;
+            int s = shape(f);
+            if (want == ANY || s == ANY || s == want) { pos = j; save(); return f; }
+        }
+        File f = pick(shuffle, want);
+        if (f != null) {
+            history.add(f);
+            while (history.size() > HISTORY_MAX) history.remove(0);
+            pos = history.size() - 1;
+        }
+        save();
+        return f;
+    }
+
+    private File pick(boolean shuffle, int want) {
         for (int round = 0; round < 2; round++) {
             if (queue.isEmpty() || round == 1) {
                 queue.clear();
