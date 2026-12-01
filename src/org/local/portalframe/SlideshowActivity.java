@@ -69,7 +69,7 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
     private int swipeDir;                  // for the next transition: +1 new photo from the right, -1 from the left
     private float downX, downY;
     private boolean dragging;
-    private long transitionUntil;          // uptime when the running transition is over
+    private boolean moved;                 // the finger moved: never a tap
     private android.view.VelocityTracker velocity;
     private boolean asleepForDark;
     private long lastMotionAt;
@@ -370,7 +370,6 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
 
         // The first photo after waking always just fades in from black; a swipe always pushes.
         int style = swipe ? T_PUSH : out == null ? T_FADE : pickStyle();
-        transitionUntil = SystemClock.uptimeMillis() + (swipe ? 420 : 1800);
         lastStyle = style;
         Log.i(Prefs.TAG, "transition: " + Prefs.TRANSITION_NAMES[style]);
         int w = in.getWidth() > 0 ? in.getWidth() : screenW;
@@ -464,6 +463,15 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
         }
     }
 
+    /** Ends a running transition at once: the current slide in place, the other one hidden. */
+    private void settleTransition() {
+        if (running != null) { running.cancel(); running = null; }
+        for (int i = 0; i < 2; i++) {
+            reset(slides[i]);
+            if (i != current) slides[i].setAlpha(0f);
+        }
+    }
+
     /** Runs {@code r} once when the animation finishes normally (not when it is cancelled). */
     private static android.animation.AnimatorListenerAdapter endListener(final Runnable r) {
         return new android.animation.AnimatorListenerAdapter() {
@@ -531,6 +539,7 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
             case MotionEvent.ACTION_DOWN:
                 downX = e.getX(); downY = e.getY();
                 dragging = false;
+                moved = false;
                 if (velocity != null) velocity.recycle();
                 velocity = android.view.VelocityTracker.obtain();
                 velocity.addMovement(e);
@@ -540,10 +549,12 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
                 if (velocity != null) velocity.addMovement(e);
                 float dx = e.getX() - downX, dy = e.getY() - downY;
                 int slop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
-                if (!dragging && !asleep && current >= 0 && !decoding && SystemClock.uptimeMillis() > transitionUntil
+                if (Math.abs(dx) > slop || Math.abs(dy) > slop) moved = true;
+                if (!dragging && !asleep && current >= 0 && !decoding
                         && Math.abs(dx) > slop * 2 && Math.abs(dx) > Math.abs(dy)) {
                     dragging = true;
                     handler.removeCallbacks(nextSlide);
+                    settleTransition();             // swiping mid-transition: jump to its end
                     downX = e.getX() - (dx > 0 ? slop * 2 : -slop * 2);   // no jump when the drag starts
                 }
                 if (dragging) slides[current].setTranslationX(e.getX() - downX);
@@ -578,6 +589,9 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
                 }
                 if (asleep) {
                     wakeUp("touch");
+                } else if (moved) {
+                    // A swipe that could not take hold (e.g. photo still loading): ignore, don't close.
+                    Log.i(Prefs.TAG, "swipe ignored while a photo was loading");
                 } else if (e.getEventTime() - e.getDownTime() >= HOLD_FOR_SETTINGS_MS) {
                     // Press and hold: open the settings (the Portal may not list sideloaded apps).
                     Log.i(Prefs.TAG, "settings opened by press and hold");

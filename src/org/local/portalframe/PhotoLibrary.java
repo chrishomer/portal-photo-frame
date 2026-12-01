@@ -55,7 +55,7 @@ final class PhotoLibrary {
     }
 
     private void save() {
-        state.edit().putString("queue", join(queue)).putString("history", join(history)).putInt("pos", pos).apply();
+        state.edit().putString("queue", join(queue)).putString("history", join(history)).putInt("pos", pos).commit();   // on the decoder thread: write now
     }
 
     private static String join(List<File> files) {

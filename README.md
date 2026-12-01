@@ -56,7 +56,7 @@ Nothing to download. Works on Windows, Mac, Linux and Chromebooks. If the Portal
 ### Or with ADB
 
 ```bash
-adb install -r -g PhotoFrameForPortal-1.3.apk
+adb install -r -g PhotoFrameForPortal-1.3.1.apk
 adb shell appops set io.github.patm85.photoframe SYSTEM_ALERT_WINDOW allow
 adb shell appops set io.github.patm85.photoframe WRITE_SETTINGS allow
 ```
@@ -116,6 +116,7 @@ Bug reports and ideas are welcome under [Issues](https://github.com/patm85/porta
 
 ## Changes
 
+- **1.3.1**: swiping works right away, even while a photo is fading in, and never closes the frame.
 - **1.3**: swipe left or right between photos; the slideshow continues where it stopped, even after a restart.
 - **1.2**: one-click install from the browser; "share with a friend" link on the upload page and in Settings.
 - **1.1**: first public release. Orientation-matched photos, new logo, press and hold for settings, installers.
