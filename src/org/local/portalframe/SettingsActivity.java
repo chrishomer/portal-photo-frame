@@ -72,7 +72,7 @@ public class SettingsActivity extends Activity {
         newPin.setOnClickListener(v -> { prefs.newPin(); onResume(); });
         list.addView(newPin, new LinearLayout.LayoutParams(-2, -2));
 
-        section("Google Photos album");
+        section("Shared album");
         albumInfo = text("", 16);
         albumInfo.setLineSpacing(0, 1.2f);
         list.addView(albumInfo);
@@ -156,7 +156,7 @@ public class SettingsActivity extends Activity {
         boolean cam = checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
         boolean overlay = Settings.canDrawOverlays(this);
         boolean write = Settings.System.canWrite(this);
-        status.setText(lib.count() + " photos (" + lib.uploads().size() + " uploaded, " + lib.album().size() + " from Google Photos)\n\n"
+        status.setText(lib.count() + " photos (" + lib.uploads().size() + " uploaded, " + lib.album().size() + " from " + albumSourceName() + ")\n\n"
                 + check(overlay) + " can open over the idle screen\n"
                 + check(cam) + " camera\n"
                 + check(write) + " can change the idle timeout"
@@ -172,6 +172,12 @@ public class SettingsActivity extends Activity {
     protected void onPause() {
         super.onPause();
         handler.removeCallbacks(refreshAlbum);
+    }
+
+    /** "Google Photos", "iCloud", or "the shared album" when no album is linked. */
+    private String albumSourceName() {
+        String name = AlbumSync.sourceName(prefs.albumUrl());
+        return name.isEmpty() ? "the shared album" : name;
     }
 
     private void showAlbum() {

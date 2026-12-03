@@ -17,7 +17,7 @@ import java.util.Locale;
 /**
  * Photos live in the app's own folders under /sdcard/Android/data/io.github.patm85.photoframe/files:
  *   Photos/  uploaded from the web page (or adb)
- *   Album/   copies of the Google Photos shared album, managed by AlbumSync
+ *   Album/   copies of the shared album (Google Photos or iCloud), managed by AlbumSync
  * The slideshow shows both.
  *
  * The play order is remembered across restarts: the photos still to come in this round, and a

@@ -106,12 +106,14 @@
   </section>
   <ul class="queue" id="queue"></ul>
 
-  <h2>Google Photos album</h2>
+  <h2>Shared album</h2>
   <section class="card">
-    <p>Paste the link of a shared album (Share → Create link). New photos added to the album appear on the
+    <p>Paste the link of a shared album. New photos added to the album appear on the
       Portal automatically, and photos removed from the album are removed here too.</p>
+    <p><b>Google Photos:</b> open the album → Share → Create link.<br>
+      <b>iCloud:</b> open the shared album → People (or the ⋯ menu) → turn on Public Website → Share Link.</p>
     <form class="field" id="albumForm">
-      <input id="albumUrl" type="url" placeholder="https://photos.app.goo.gl/…" autocomplete="off" spellcheck="false">
+      <input id="albumUrl" type="url" placeholder="Google Photos or iCloud shared album link" autocomplete="off" spellcheck="false">
       <button class="btn small" type="submit" id="albumSave">Save</button>
     </form>
     <div class="row2">
@@ -330,7 +332,7 @@
   window.addEventListener('dragover', e => e.preventDefault());
   window.addEventListener('drop', e => e.preventDefault());
 
-  // ---------- Google Photos album ----------
+  // ---------- shared album ----------
   let albumPoll = null;
   async function refreshAlbum() {
     const res = await api('GET', '/api/album');
@@ -352,11 +354,12 @@
     else {
       st.className = 'status ' + (a.failed && !a.lastOk ? 'fail' : 'ok');
       st.innerHTML = '';
+      if (a.source) st.append(a.source + ' · ');
       if (a.title) { const b = document.createElement('b'); b.textContent = a.title; st.append(b, ' · '); }
       st.append(a.status || '');
       if (a.lastOk) st.append(' · checked ' + ago(a.lastOk));
     }
-    // Album thumbnails (read-only: change the album in Google Photos)
+    // Album thumbnails (read-only: change the album in Google Photos or iCloud)
     const grid = $('albumGrid');
     const existing = new Map([...grid.children].map(t => [t.dataset.name, t]));
     const frag = document.createDocumentFragment();
@@ -392,7 +395,7 @@
     setTimeout(refreshAlbum, 300);
   });
   $('albumRemove').addEventListener('click', () => {
-    if (confirm('Stop syncing this album and remove its photos from the Portal? (Nothing changes in Google Photos.)')) {
+    if (confirm('Stop syncing this album and remove its photos from the Portal? (Nothing changes in the album itself.)')) {
       $('albumUrl').value = '';
       saveAlbum('');
     }

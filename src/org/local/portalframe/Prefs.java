@@ -48,7 +48,7 @@ final class Prefs {
 
     void newPin() { p.edit().remove("web_pin").apply(); }
 
-    // ---------- Google Photos shared album ----------
+    // ---------- shared album (Google Photos or iCloud) ----------
     static final int[] SYNC_MINUTES = {15, 30, 60, 360, 1440};
     String albumUrl()        { return p.getString("album_url", ""); }
     int syncMinutes()        { return p.getInt("sync_min", 30); }

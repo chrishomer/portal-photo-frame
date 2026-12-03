@@ -17,7 +17,7 @@ Your photos appear whenever the Portal is idle, just like before Meta switched t
 
 - **Opens by itself** when the Portal goes idle, and again after a restart, like the original Portal photo frame (ambient mode)
 - **Add photos over Wi-Fi** from any phone or computer, on a simple upload page protected by a PIN
-- **Google Photos shared albums**: link an album and new photos show up on the Portal automatically
+- **Google Photos or iCloud shared albums**: link an album and new photos show up on the Portal automatically
 - **Transitions**: cross-fade, slide, push, zoom, flip, wipe, circle reveal, or Random, plus a gentle pan and zoom
 - **Swipe** left or right to flip through photos, like the original frame
 - **Picks up where it stopped**: the next time the frame comes on, it continues from the same photo
@@ -67,8 +67,11 @@ The two permissions let the app show over the Portal's idle screen and adjust th
 
 - **Add photos:** the Portal shows an upload address (like `http://192.168.1.23:8080`) and a PIN.
   Open it in a browser on the same Wi-Fi.
-- **Google Photos album:** in Google Photos, open the album → Share → Create link, and paste the link
-  on the upload page. It checks for changes every 30 minutes (adjustable) and whenever the frame starts.
+- **Shared album:** paste a shared album link on the upload page. It checks for changes every
+  30 minutes (adjustable) and whenever the frame starts.
+  - *Google Photos:* open the album → Share → Create link.
+  - *iCloud:* open the shared album → People (or the ⋯ menu) → turn on **Public Website** → Share Link.
+    Anyone with that link can view the album.
 - **Swipe** left for the next photo, right for the previous one.
 - **Settings:** while photos are showing, press and hold the screen for a second. A short tap closes
   the frame until the Portal is idle again.
@@ -90,6 +93,10 @@ all here.
 **How does Google Photos sync work?** Google no longer lets apps read shared albums through its API, so
 the app reads the album's share page, the same page a browser shows. If Google changes that page, sync
 reports a failure until the app is updated.
+
+**How does iCloud sync work?** iCloud shared albums with Public Website turned on have a public web page.
+The app asks the same iCloud service that page uses for the photo list and downloads the large size
+(about 2048 px). It's not an official API either, so the same caveat applies.
 
 **How does it know the Portal is idle?** The Portal still starts its own clock screen when idle. The app
 notices that moment and opens the slideshow on top, so the Portal's idle timeout decides when photos appear.

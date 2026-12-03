@@ -35,7 +35,7 @@ import java.util.concurrent.Executors;
  *   PUT    /api/photos/<name>   upload one photo (raw bytes in the body)
  *   DELETE /api/photos/<name>   delete one photo
  *   GET    /thumb/<name>        small JPEG preview
- *   GET    /api/album           Google Photos album link, sync settings and status
+ *   GET    /api/album           shared album link (Google Photos or iCloud), sync settings and status
  *   POST   /api/album           {"url": "...", "minutes": 30}  (empty url = stop syncing)
  *   POST   /api/album/sync      sync now
  *   GET    /thumb/album/<name>  preview of a synced album photo
@@ -264,7 +264,7 @@ final class WebServer {
                 .append("\",\"support\":\"").append(json(Links.SUPPORT)).append("\"}").toString();
     }
 
-    // ---------- Google Photos album ----------
+    // ---------- shared album ----------
 
     private String albumJson() {
         List<File> files = library.album();
@@ -280,6 +280,7 @@ final class WebServer {
         sb.append("\"lastOk\":").append(prefs.albumLastOk()).append(',');
         sb.append("\"lastAttempt\":").append(prefs.albumLastAttempt()).append(',');
         sb.append("\"busy\":").append(AlbumSync.isBusy()).append(',');
+        sb.append("\"source\":\"").append(json(AlbumSync.sourceName(prefs.albumUrl()))).append("\",");
         sb.append("\"photos\":[");
         for (int i = 0; i < files.size(); i++) {
             sb.append(i > 0 ? "," : "").append('"').append(json(files.get(i).getName())).append('"');
@@ -316,7 +317,7 @@ final class WebServer {
             return;
         }
         if (!AlbumSync.validLink(url)) {
-            sendJson(out, 400, "{\"error\":\"Paste a Google Photos share link (https://photos.app.goo.gl/...)\"}");
+            sendJson(out, 400, "{\"error\":\"Paste a Google Photos or iCloud shared album link (https://photos.app.goo.gl/... or https://www.icloud.com/sharedalbum/#...)\"}");
             return;
         }
         if (!url.equals(prefs.albumUrl())) {
