@@ -5,7 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 [ -f signing/release.keystore ] || { echo "signing/release.keystore is missing: releases must use the release key."; exit 1; }
 ./build.sh
-SDK=${ANDROID_SDK_ROOT:-/usr/local/share/android-commandlinetools}
+. ./tools-env.sh   # finds the JDK and Android SDK
+SDK=$ANDROID_SDK_ROOT
 VER=$("$SDK/build-tools/36.0.0/aapt2" dump badging build/photoframe.apk | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
 NAME=PhotoFrameForPortal-$VER
 mkdir -p dist

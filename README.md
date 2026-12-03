@@ -32,8 +32,8 @@ Your photos appear whenever the Portal is idle, just like before Meta switched t
   <img src="docs/img/settings.jpg" width="460" alt="Settings on the Portal">
 </p>
 
-Works on the Meta Portal 10" (Portal from Facebook, Android 10). Portal+, Portal Go and Portal Mini
-should work too; [tell us how it went](https://github.com/patm85/portal-photo-frame/issues).
+Works on the Meta Portal 10" (Portal from Facebook, Android 10) and the first-generation Portal+
+(Android 9). Other Portal+, Portal Go and Portal Mini models should work too; [tell us how it went](https://github.com/patm85/portal-photo-frame/issues).
 
 ## Install
 
@@ -97,6 +97,7 @@ notices that moment and opens the slideshow on top, so the Portal's idle timeout
 ## Build from source
 
 Needs the Android SDK command-line tools (build-tools 36, platform 29) and a JDK. No Gradle.
+On a Mac with Homebrew, `./setup-mac.sh` installs all of it and does a test build.
 
 ```bash
 ./build.sh            # build/photoframe.apk (signed with a development key if no release key)

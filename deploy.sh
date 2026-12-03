@@ -13,7 +13,8 @@ PKG=io.github.patm85.photoframe
 APK=$(ls -t dist/PhotoFrameForPortal-*.apk 2>/dev/null | head -1)
 OLD_PKG=org.local.portalframe   # early test build on our own Portals
 [ -n "$APK" ] || { echo "No APK in dist/. Run ./make-release.sh first."; exit 1; }
-SDK=${ANDROID_SDK_ROOT:-/usr/local/share/android-commandlinetools}
+. ./tools-env.sh   # finds the JDK and Android SDK
+SDK=$ANDROID_SDK_ROOT
 APK_VERSION=$("$SDK/build-tools/36.0.0/aapt2" dump badging "$APK" 2>/dev/null | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
 WATCH=0; FORCE=0
 for a in "$@"; do case "$a" in --watch) WATCH=1;; --force) FORCE=1;; esac; done

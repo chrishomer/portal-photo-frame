@@ -2,7 +2,8 @@
 # Builds build/photoframe.apk without Gradle (aapt2 -> javac -> d8 -> zipalign -> apksigner).
 set -euo pipefail
 cd "$(dirname "$0")"
-SDK=${ANDROID_SDK_ROOT:-/usr/local/share/android-commandlinetools}
+. ./tools-env.sh   # finds the JDK and Android SDK
+SDK=$ANDROID_SDK_ROOT
 BT=$SDK/build-tools/36.0.0
 JAR=$SDK/platforms/android-29/android.jar
 APP_ID=io.github.patm85.photoframe   # the app's permanent public ID; never change it after release
@@ -19,7 +20,7 @@ rm -rf build && mkdir -p build/res build/classes build/dex
 "$BT/aapt2" link -o build/unsigned.apk -I "$JAR" --manifest AndroidManifest.xml --rename-manifest-package "$APP_ID" -A assets --java build/gen build/res/*.flat
 
 javac --release 8 -Xlint:-options -encoding UTF-8 -classpath "$JAR" -d build/classes $(find src build/gen -name '*.java')
-"$BT/d8" --release --min-api 29 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')
+"$BT/d8" --release --min-api 28 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')
 (cd build/dex && zip -q ../unsigned.apk classes.dex)
 
 "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk
