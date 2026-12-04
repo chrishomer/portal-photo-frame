@@ -3,6 +3,7 @@
 #
 #   ./setup-mac.sh             install what's missing, then do a test build
 #   ./setup-mac.sh --no-build  install only
+#   ./setup-mac.sh --emulator  also set up an Android 9 emulator shaped like a Portal+ (~2 GB)
 #
 # Installs with Homebrew: a JDK (openjdk@17), the Android SDK command-line tools, adb
 # (android-platform-tools), then the SDK parts build.sh uses (build-tools 36, platform 29).
@@ -13,8 +14,8 @@ cd "$(dirname "$0")"
 
 BUILD_TOOLS="36.0.0"
 PLATFORM="android-29"
-BUILD=1
-for a in "$@"; do case "$a" in --no-build) BUILD=0;; *) echo "unknown option: $a"; exit 2;; esac; done
+BUILD=1; EMULATOR=0
+for a in "$@"; do case "$a" in --no-build) BUILD=0;; --emulator) EMULATOR=1;; *) echo "unknown option: $a"; exit 2;; esac; done
 
 say() { printf '\n== %s\n' "$*"; }
 
@@ -60,6 +61,11 @@ check test -f "$SDK/platforms/$PLATFORM/android.jar"
 [ $ok = 1 ] || { echo "Something is missing; see FAIL above."; exit 1; }
 echo "  java: $(javac -version 2>&1)"
 echo "  sdk:  $SDK"
+
+if [ $EMULATOR = 1 ]; then
+  say "Android 9 emulator (Portal+ shape)"
+  ./emulator.sh create
+fi
 
 if [ $BUILD = 1 ]; then
   say "Test build"
