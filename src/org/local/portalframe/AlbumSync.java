@@ -48,6 +48,28 @@ final class AlbumSync {
     /** Whether some album source understands this link. */
     static boolean validLink(String url) { return AlbumSources.forLink(url) != null; }
 
+    /**
+     * Link a new album (or remove it with ""): drops the old album's copies and starts the first
+     * sync. Returns false, changing nothing, if no source understands the link.
+     */
+    static boolean setLink(Context c, String url) {
+        Prefs prefs = new Prefs(c);
+        if (url.isEmpty()) {
+            if (!prefs.albumUrl().isEmpty()) forget(c);
+            Log.i(Prefs.TAG, "album link removed");
+            return true;
+        }
+        if (!validLink(url)) return false;
+        if (!url.equals(prefs.albumUrl())) {
+            if (!prefs.albumUrl().isEmpty()) forget(c);
+            prefs.put("album_url", url);
+            prefs.edit().putString("album_status", "Waiting for first sync…").putBoolean("album_failed", false).apply();
+            Log.i(Prefs.TAG, "album link set");
+            syncNow(c, "new album link");
+        }
+        return true;
+    }
+
     /** Name of the service the linked album is on, e.g. "Google Photos", or "" if none. */
     static String sourceName(String url) {
         AlbumSource s = AlbumSources.forLink(url);

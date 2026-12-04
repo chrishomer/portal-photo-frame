@@ -12,3 +12,9 @@ platform-tools.zip
 
 # Demo photos from Pexels: used for screenshots only, not redistributed
 artwork/demo-photos/
+
+# Check-in service (server/checkin)
+node_modules/
+.wrangler/
+.dev.vars
+.admin-token

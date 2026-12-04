@@ -106,6 +106,13 @@ notices that moment and opens the slideshow on top, so the Portal's idle timeout
 Needs the Android SDK command-line tools (build-tools 36, platform 29) and a JDK. No Gradle.
 On a Mac with Homebrew, `./setup-mac.sh` installs all of it and does a test build.
 
+To test without a Portal, `./setup-mac.sh --emulator` (or `./emulator.sh create`) sets up an Android 9
+emulator shaped like a first-gen Portal+. `./emulator.sh start` boots it, `./emulator.sh idle` makes it
+go idle (the slideshow should open), and `./emulator.sh web` forwards the upload page to
+`http://localhost:8080`. The other scripts work on it as on a Portal; with a Portal plugged in too,
+pick one with `export ANDROID_SERIAL=emulator-5554`. Meta's idle screen, Messenger calls and the camera
+still need a real Portal.
+
 ```bash
 ./build.sh            # build/photoframe.apk (signed with a development key if no release key)
 ./install.sh          # build and install on a connected Portal

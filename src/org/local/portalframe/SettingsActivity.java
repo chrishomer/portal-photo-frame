@@ -25,10 +25,13 @@ public class SettingsActivity extends Activity {
     private TextView status;
     private TextView webInfo;
     private TextView albumInfo;
+    private TextView updateInfo;
+    private Button installTop, installUpdate;
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable refreshAlbum = new Runnable() {
         @Override public void run() {
             showAlbum();
+            showUpdate();
             handler.postDelayed(this, 2000);
         }
     };
@@ -62,6 +65,12 @@ public class SettingsActivity extends Activity {
         blp.topMargin = dp(20);
         blp.bottomMargin = dp(12);
         list.addView(start, blp);
+
+        // Shown only while a downloaded update waits; Android asks to confirm after the tap.
+        installTop = new Button(this);
+        installTop.setOnClickListener(v -> Updater.install(this));
+        installTop.setVisibility(View.GONE);
+        list.addView(installTop, new LinearLayout.LayoutParams(-1, -2));
 
         section("Add photos from your phone or computer");
         webInfo = text("", 20);
@@ -138,6 +147,20 @@ public class SettingsActivity extends Activity {
         note.setPadding(0, dp(16), 0, 0);
         list.addView(note);
 
+        section("App updates");
+        updateInfo = text("", 16);
+        updateInfo.setLineSpacing(0, 1.2f);
+        list.addView(updateInfo);
+        LinearLayout updRow = new LinearLayout(this);
+        Button checkUpdate = new Button(this);
+        checkUpdate.setText("Check for updates");
+        checkUpdate.setOnClickListener(v -> { Updater.checkNow(this, "Check for updates in settings"); showUpdate(); });
+        updRow.addView(checkUpdate, new LinearLayout.LayoutParams(-2, -2));
+        installUpdate = new Button(this);
+        installUpdate.setOnClickListener(v -> Updater.install(this));
+        updRow.addView(installUpdate, new LinearLayout.LayoutParams(-2, -2));
+        list.addView(updRow);
+
         section("About");
         String version = "";
         try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) {}
@@ -152,15 +175,19 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Someone is at the Portal: pick up remote changes now (at most once a minute).
+        if (System.currentTimeMillis() - prefs.checkinLast() > 60_000) Checkin.now(this);
         PhotoLibrary lib = new PhotoLibrary(this);
         boolean cam = checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
         boolean overlay = Settings.canDrawOverlays(this);
         boolean write = Settings.System.canWrite(this);
+        boolean installs = getPackageManager().canRequestPackageInstalls();
         status.setText(lib.count() + " photos (" + lib.uploads().size() + " uploaded, " + lib.album().size() + " from " + albumSourceName() + ")\n\n"
                 + check(overlay) + " can open over the idle screen\n"
                 + check(cam) + " camera\n"
-                + check(write) + " can change the idle timeout"
-                + (overlay && cam && write ? "" : "\n\nRun the installer again from your computer to grant what's missing."));
+                + check(write) + " can change the idle timeout\n"
+                + check(installs) + " can install app updates"
+                + (overlay && cam && write && installs ? "" : "\n\nRun the installer again from your computer to grant what's missing."));
         handler.post(refreshAlbum);
         String addr = WebServer.address(this);
         webInfo.setText(addr == null
@@ -172,6 +199,27 @@ public class SettingsActivity extends Activity {
     protected void onPause() {
         super.onPause();
         handler.removeCallbacks(refreshAlbum);
+    }
+
+    private void showUpdate() {
+        if (updateInfo == null) return;
+        boolean ready = Updater.ready(this);
+        long checked = prefs.updateLastCheck();
+        String when = checked == 0 ? "" : "\nLast checked " + android.text.format.DateUtils
+                .getRelativeTimeSpanString(checked, System.currentTimeMillis(), 60_000L);
+        updateInfo.setText("Version " + Updater.installedName(this) + " · updates from github.com/" + Updater.REPO + "\n"
+                + (Updater.isBusy() ? "Checking…" : prefs.updateStatus()) + when
+                + (Checkin.configured()
+                    ? "\n\nRemote check-in: " + (prefs.checkinStatus().isEmpty() ? "waiting" : prefs.checkinStatus())
+                        + (prefs.checkinLast() == 0 ? "" : ", " + android.text.format.DateUtils.getRelativeTimeSpanString(
+                            prefs.checkinLast(), System.currentTimeMillis(), 60_000L))
+                        + " · this Portal is " + Checkin.deviceId(this)
+                    : ""));
+        String label = "Install update " + Updater.readyName(this);
+        installTop.setText(label);
+        installUpdate.setText(label);
+        installTop.setVisibility(ready ? View.VISIBLE : View.GONE);
+        installUpdate.setVisibility(ready ? View.VISIBLE : View.GONE);
     }
 
     /** "Google Photos", "iCloud", or "the shared album" when no album is linked. */

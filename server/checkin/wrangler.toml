@@ -1,0 +1,16 @@
+# Check-in service for Photo Frame for Portal: Portals report status here and pick up settings
+# and commands. See README.md in this folder.
+name = "portal-frame-checkin"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true      # served at https://portal-frame-checkin.<account>.workers.dev
+preview_urls = false
+
+# Device records (status, last report, desired settings, queued commands).
+# Create with: npx wrangler kv namespace create DEVICES   (then paste the id here)
+[[kv_namespaces]]
+binding = "DEVICES"
+id = "15f9ea831995413792788f4b86a8a98e"
+
+# ADMIN_TOKEN is a secret: npx wrangler secret put ADMIN_TOKEN
+# For local testing it comes from .dev.vars (not committed).

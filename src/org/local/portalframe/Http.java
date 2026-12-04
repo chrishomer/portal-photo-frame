@@ -56,13 +56,15 @@ final class Http {
     /**
      * POST a JSON body and return whatever comes back, without treating non-200 as an error,
      * so callers can handle service-specific codes (iCloud answers 330 with a new host).
+     * {@code headers} are extra name, value pairs.
      */
-    static Response postJson(String url, String json) throws IOException {
+    static Response postJson(String url, String json, String... headers) throws IOException {
         HttpURLConnection h = connect(url);
         h.setInstanceFollowRedirects(false);
         h.setDoOutput(true);
         h.setRequestMethod("POST");
         h.setRequestProperty("Content-Type", "text/plain");
+        for (int i = 0; i + 1 < headers.length; i += 2) h.setRequestProperty(headers[i], headers[i + 1]);
         byte[] body = json.getBytes(StandardCharsets.UTF_8);
         h.setFixedLengthStreamingMode(body.length);
         try (OutputStream out = h.getOutputStream()) { out.write(body); }
@@ -75,19 +77,28 @@ final class Http {
         return r;
     }
 
+    /** Download a photo; anything that isn't an image is refused. */
     static void download(String url, File dest) throws IOException {
+        download(url, dest, "image/", MAX_PHOTO);
+    }
+
+    /**
+     * Download to {@code dest} via a temporary file, so a failed download never leaves a partial
+     * file behind. {@code typePrefix} (e.g. "image/") is checked when not null.
+     */
+    static void download(String url, File dest, String typePrefix, long maxBytes) throws IOException {
         HttpURLConnection h = open(url);
         File tmp = new File(dest.getParentFile(), "." + dest.getName() + ".part");
         try (InputStream in = h.getInputStream(); FileOutputStream out = new FileOutputStream(tmp)) {
             String type = h.getContentType();
-            if (type != null && !type.startsWith("image/")) throw new IOException("not an image: " + type);
+            if (typePrefix != null && type != null && !type.startsWith(typePrefix)) throw new IOException("unexpected type: " + type);
             byte[] buf = new byte[64 * 1024];
             int n;
             long total = 0;
             while ((n = in.read(buf)) > 0) {
                 out.write(buf, 0, n);
                 total += n;
-                if (total > MAX_PHOTO) throw new IOException("photo too large");
+                if (total > maxBytes) throw new IOException("download too large");
             }
         } catch (IOException e) {
             //noinspection ResultOfMethodCallIgnored

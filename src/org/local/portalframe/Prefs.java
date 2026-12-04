@@ -58,6 +58,21 @@ final class Prefs {
     String albumStatus()     { return p.getString("album_status", ""); }
     String albumTitle()      { return p.getString("album_title", ""); }
 
+    // ---------- app updates (see Updater) ----------
+    long updateLastCheck()   { return p.getLong("update_checked", 0); }
+    boolean updateFailed()   { return p.getBoolean("update_failed", false); }
+    String updateStatus()    { return p.getString("update_status", ""); }
+    long updateReadyCode()   { return p.getLong("update_ready_code", 0); }
+    String updateReadyName() { return p.getString("update_ready_name", ""); }
+
+    // ---------- remote check-in (see Checkin) ----------
+    long checkinLast()       { return p.getLong("checkin_at", 0); }
+    boolean checkinFailed()  { return p.getBoolean("checkin_failed", false); }
+    String checkinStatus()   { return p.getString("checkin_status", ""); }
+    long checkinEveryMs(long fallback) { return p.getLong("checkin_every_ms", fallback); }
+
+    SharedPreferences raw() { return p; }
+
     SharedPreferences.Editor edit() { return p.edit(); }
 
     void put(String key, int v)     { p.edit().putInt(key, v).apply(); }

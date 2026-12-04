@@ -1,0 +1,12 @@
+{
+  "name": "portal-frame-checkin",
+  "private": true,
+  "description": "Check-in service for Photo Frame for Portal (Cloudflare Worker)",
+  "scripts": {
+    "dev": "wrangler dev --ip 0.0.0.0 --port 8787",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

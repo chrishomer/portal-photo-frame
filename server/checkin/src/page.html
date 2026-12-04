@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Portal check-in</title>
+<style>
+  :root { --bg:#14161b; --card:#1d2027; --line:#2c303a; --text:#e8eaee; --dim:#9aa0ab; --accent:#5b9dff; --ok:#3ecf8e; --warn:#f5b84b; --bad:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 20px 60px; }
+  h1 { font-size: 22px; margin: 0 0 18px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 26px 0 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .devices { display: grid; gap: 10px; }
+  .device { display: flex; justify-content: space-between; gap: 12px; cursor: pointer; }
+  .device:hover { border-color: var(--accent); }
+  .dim { color: var(--dim); }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:8px; vertical-align: 1px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .kv b { display:block; font-size:12px; color:var(--dim); font-weight:500; text-transform: uppercase; letter-spacing:.04em; }
+  .kv span { word-break: break-word; }
+  form.settings { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px 22px; }
+  label.row { display:flex; justify-content: space-between; align-items:center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  label.row.changed span { color: var(--warn); }
+  select, input[type=text], input[type=password] { background:#111318; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 9px; font:inherit; }
+  input[type=text].wide { width: 100%; }
+  button { background: var(--accent); color:#fff; border:0; border-radius: 8px; padding: 8px 14px; font: inherit; cursor: pointer; }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  button:disabled { opacity: .5; cursor: default; }
+  .actions { display:flex; flex-wrap: wrap; gap: 8px; }
+  pre { background:#0e1014; border:1px solid var(--line); border-radius: 10px; padding: 12px; overflow:auto; max-height: 420px; font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+  .banner { padding: 10px 14px; border-radius: 10px; margin: 0 0 14px; background: #3a2f17; color: #ffd98a; }
+  .error { background: #3a1c1c; color: #ffb1b1; }
+  a { color: var(--accent); cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Portal check-in</h1>
+  <div id="msg"></div>
+
+  <section id="login" class="card" hidden>
+    <p>Enter the admin token (set with <code>wrangler secret put ADMIN_TOKEN</code>). It's kept in this browser only.</p>
+    <form id="loginForm" class="actions"><input id="token" type="password" placeholder="Admin token" size="40" autocomplete="current-password"><button>Open</button></form>
+  </section>
+
+  <section id="list" hidden>
+    <div class="devices" id="devices"></div>
+    <p class="dim">Portals check in every 15 minutes (every minute in live mode). <a id="logout">Forget token</a></p>
+  </section>
+
+  <section id="detail" hidden>
+    <p><a id="back">← All Portals</a></p>
+    <div id="detailBody"></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let token = localStorage.getItem("portalAdminToken") || "";
+let current = null;
+let timer = null;
+
+const SETTINGS = [
+  ["enabled", "Show photos when the Portal is idle", "bool"],
+  ["idle_sec", "Start after the Portal is idle for", [[30,"30 sec"],[60,"1 min"],[120,"2 min"],[300,"5 min"],[600,"10 min"]]],
+  ["slide_sec", "Time per photo", [[10,"10 sec"],[20,"20 sec"],[30,"30 sec"],[60,"1 min"],[120,"2 min"]]],
+  ["shuffle", "Shuffle", "bool"],
+  ["match_orientation", "Only photos matching the Portal's orientation", "bool"],
+  ["clock", "Show clock and date", "bool"],
+  ["transitions_on", "Transitions", "bool"],
+  ["transition", "Transition style", [[0,"Random"],[1,"Cross-fade"],[2,"Slide"],[3,"Push"],[4,"Zoom"],[5,"Fade through black"],[6,"Flip"],[7,"Wipe"],[8,"Circle reveal"]]],
+  ["ken_burns", "Slow pan and zoom", "bool"],
+  ["dark_sleep", "Screen off when the room is dark", "bool"],
+  ["camera_motion", "Use camera to detect people", "bool"],
+  ["sleep_min", "Screen off after no motion for", [[2,"2 min"],[5,"5 min"],[10,"10 min"],[30,"30 min"],[60,"1 hour"],[0,"Never"]]],
+  ["sensitivity", "Motion sensitivity", [[0,"Low"],[1,"Medium"],[2,"High"]]],
+  ["sync_min", "Check the album every", [[15,"15 min"],[30,"30 min"],[60,"1 hour"],[360,"6 hours"],[1440,"1 day"]]],
+];
+const COMMANDS = [
+  ["sync_album", "Sync album now"],
+  ["check_update", "Check for app update"],
+  ["start_slideshow", "Start slideshow"],
+  ["install_update_prompt", "Show update install prompt on screen"],
+  ["live", "Live mode (check in every minute for 30 min)"],
+];
+
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { showLogin("That token didn't work."); throw new Error("auth"); }
+  if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+  return data;
+}
+function msg(text, cls) { $("msg").innerHTML = ""; if (text) { const d = document.createElement("div"); d.className = "banner " + (cls || ""); d.textContent = text; $("msg").append(d); } }
+function ago(t) {
+  if (!t) return "never";
+  const s = Math.round((Date.now() - t) / 1000);
+  if (s < 90) return s + " sec ago";
+  if (s < 5400) return Math.round(s / 60) + " min ago";
+  if (s < 129600) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " days ago";
+}
+function health(lastSeen, live) {
+  const age = Date.now() - lastSeen;
+  const limit = (live ? 3 : 35) * 60_000;
+  return age < limit ? "var(--ok)" : age < 3 * limit ? "var(--warn)" : "var(--bad)";
+}
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (k === "class") e.className = v; else if (k.startsWith("on")) e[k] = v; else e.setAttribute(k, v); }
+  for (const k of kids) e.append(k);
+  return e;
+}
+
+function showLogin(text) { clearInterval(timer); msg(text || "", "error"); $("login").hidden = false; $("list").hidden = true; $("detail").hidden = true; }
+
+async function showList() {
+  clearInterval(timer); current = null; location.hash = "";
+  $("login").hidden = true; $("detail").hidden = true; $("list").hidden = false; msg("");
+  const devices = await api("GET", "/v1/admin/devices");
+  const box = $("devices"); box.innerHTML = "";
+  if (!devices.length) box.append(el("div", { class: "card dim" }, "No Portal has checked in yet. Install the app with check-in configured and it appears here within a minute."));
+  for (const d of devices) {
+    box.append(el("div", { class: "card device", onclick: () => showDevice(d.id) },
+      el("div", {}, el("span", { class: "dot", style: "background:" + health(d.lastSeen, d.liveUntil > Date.now()) }),
+        el("b", {}, d.name || d.model || d.id), " ", el("span", { class: "dim" }, d.version ? "v" + d.version : "")),
+      el("div", { class: "dim" }, (d.photos ?? "?") + " photos · seen " + ago(d.lastSeen) + (d.pending ? " · changes waiting" : ""))));
+  }
+  timer = setInterval(() => showList().catch(() => {}), 30_000);
+}
+
+async function showDevice(id) {
+  clearInterval(timer);
+  location.hash = id;
+  const d = await api("GET", "/v1/admin/devices/" + id);
+  current = d;
+  $("list").hidden = true; $("login").hidden = true; $("detail").hidden = false;
+  render(d);
+  timer = setInterval(async () => { try { const n = await api("GET", "/v1/admin/devices/" + id); current = n; render(n, true); } catch {} }, 20_000);
+}
+
+function render(d, refreshOnly) {
+  const r = d.report || {};
+  const s = r.settings || {};
+  const pending = d.desired && d.desired.version > (r.appliedVersion || 0) ? d.desired.settings : {};
+  const live = d.liveUntil > Date.now();
+  const body = $("detailBody");
+  const keepLogsScroll = body.querySelector("pre")?.scrollTop;
+  body.innerHTML = "";
+
+  const nameInput = el("input", { type: "text", value: d.name || "", placeholder: r.device?.model || "Name this Portal" });
+  body.append(el("div", { class: "actions" }, nameInput,
+    el("button", { class: "ghost", onclick: async () => { await api("PUT", "/v1/admin/devices/" + d.id, { name: nameInput.value }); showDevice(d.id); } }, "Rename")));
+
+  if (Object.keys(pending).length) msg("Waiting for the Portal to pick up: " + Object.entries(pending).map(([k, v]) => k + " = " + JSON.stringify(v)).join(", ") + (live ? "" : ". Turn on live mode to apply within a minute."));
+  else msg("");
+
+  body.append(el("h2", {}, "Status"));
+  const kv = (k, v) => el("div", { class: "card kv" }, el("b", {}, k), el("span", {}, v ?? "—"));
+  body.append(el("div", { class: "grid" },
+    kv("Last check-in", el("span", {}, el("span", { class: "dot", style: "background:" + health(d.lastSeen, live) }), ago(d.lastSeen) + (live ? " · live mode" : ""))),
+    kv("App", (r.app?.versionName ? "v" + r.app.versionName : "?") + (r.update?.status ? " · " + r.update.status : "")),
+    kv("Device", [r.device?.model, r.device?.android && ("Android " + r.device.android)].filter(Boolean).join(" · ")),
+    kv("Photos", r.photos ? `${r.photos.total} (${r.photos.album} from album, ${r.photos.uploaded} uploaded)` : null),
+    kv("Album", r.album?.url ? `${r.album.source || ""} “${r.album.title || ""}” · ${r.album.status || ""}` : "No album linked"),
+    kv("Slideshow", r.slideshow?.lastStarted ? "last opened " + ago(r.slideshow.lastStarted) : "not opened yet"),
+    kv("Screen", r.device?.screenOn === undefined ? null : (r.device.screenOn ? "on" : "off")),
+    kv("Storage free", r.device?.freeMb != null ? r.device.freeMb + " MB" : null),
+    kv("Local upload page", r.device?.uploadPage || null),
+    kv("Uptime", r.device?.uptimeMin != null ? Math.round(r.device.uptimeMin / 60) + " h" : null),
+  ));
+  if (r.crash) body.append(el("h2", {}, "Last crash"), el("pre", {}, r.crash));
+
+  body.append(el("h2", {}, "Actions"));
+  body.append(el("div", { class: "actions" }, ...COMMANDS.map(([type, label]) =>
+    el("button", { class: "ghost", onclick: async (e) => { e.target.disabled = true; await api("POST", `/v1/admin/devices/${d.id}/commands`, { type }); msg("Queued: " + label + (live || type === "live" ? ". The Portal picks it up within a minute." : ". The Portal picks it up at its next check-in.")); setTimeout(() => showDevice(d.id), 400); } }, label))));
+  if ((d.commands || []).length) body.append(el("p", { class: "dim" }, "Queued: " + d.commands.map((c) => c.type).join(", ")));
+
+  body.append(el("h2", {}, "Settings"));
+  const form = el("form", { class: "settings" });
+  for (const [k, label, rule] of SETTINGS) {
+    const cur = k in pending ? pending[k] : s[k];
+    let input;
+    if (rule === "bool") { input = el("input", { type: "checkbox" }); input.checked = !!cur; }
+    else { input = el("select", {}); for (const [v, t] of rule) { const o = el("option", { value: v }, t); if (v === cur) o.selected = true; input.append(o); } }
+    input.dataset.key = k;
+    form.append(el("label", { class: "row" + (k in pending ? " changed" : "") }, el("span", {}, label), input));
+  }
+  const album = el("input", { type: "text", class: "wide", value: ("album_url" in pending ? pending.album_url : s.album_url) || "", placeholder: "Google Photos or iCloud shared album link (empty removes it)" });
+  form.append(el("label", { class: "row", style: "grid-column: 1 / -1; display:block" }, el("span", {}, "Shared album link"), album));
+  form.append(el("div", { class: "actions", style: "grid-column: 1 / -1" }, el("button", {}, "Send changes to the Portal")));
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const changes = {};
+    for (const input of form.querySelectorAll("[data-key]")) {
+      const k = input.dataset.key;
+      const v = input.type === "checkbox" ? input.checked : Number(input.value);
+      if (v !== s[k]) changes[k] = v;
+    }
+    if (album.value.trim() !== (s.album_url || "")) changes.album_url = album.value.trim();
+    if (!Object.keys(changes).length) { msg("Nothing changed."); return; }
+    try { await api("PUT", "/v1/admin/devices/" + d.id, { settings: changes }); showDevice(d.id); }
+    catch (err) { msg(err.message, "error"); }
+  };
+  body.append(form);
+
+  body.append(el("h2", {}, "Recent log"));
+  const pre = el("pre", {}, (r.logs || []).join("\n") || "No log lines yet.");
+  body.append(pre);
+  pre.scrollTop = refreshOnly && keepLogsScroll != null ? keepLogsScroll : pre.scrollHeight;
+  body.append(el("p", { class: "dim" }, "Device id " + d.id + " · registered " + new Date(d.created).toLocaleString() + " · ",
+    el("a", { onclick: async () => { if (confirm("Forget this Portal? It re-registers at its next check-in.")) { await api("DELETE", "/v1/admin/devices/" + d.id); showList(); } } }, "Forget")));
+}
+
+$("loginForm").onsubmit = (e) => { e.preventDefault(); token = $("token").value.trim(); localStorage.setItem("portalAdminToken", token); start(); };
+$("logout").onclick = () => { localStorage.removeItem("portalAdminToken"); token = ""; showLogin(); };
+$("back").onclick = () => showList().catch((e) => msg(e.message, "error"));
+
+function start() {
+  if (!token) return showLogin();
+  const id = location.hash.slice(1);
+  (id ? showDevice(id) : showList()).catch((e) => { if (e.message !== "auth") msg(e.message, "error"); });
+}
+start();
+</script>
+</body>
+</html>

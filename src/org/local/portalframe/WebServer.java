@@ -310,24 +310,12 @@ final class WebServer {
         if (Prefs.indexOf(Prefs.SYNC_MINUTES, minutes, -1) < 0) minutes = 30;
         prefs.put("sync_min", minutes);
 
-        if (url.isEmpty()) {
-            if (!prefs.albumUrl().isEmpty()) AlbumSync.forget(ctx);
-            Log.i(Prefs.TAG, "album link removed via web");
-            sendJson(out, 200, "{\"ok\":true}");
-            return;
-        }
-        if (!AlbumSync.validLink(url)) {
+        // A new album drops the old one's copies and is fetched straight away.
+        if (!AlbumSync.setLink(ctx, url)) {
             sendJson(out, 400, "{\"error\":\"Paste a Google Photos or iCloud shared album link (https://photos.app.goo.gl/... or https://www.icloud.com/sharedalbum/#...)\"}");
             return;
         }
-        if (!url.equals(prefs.albumUrl())) {
-            // New album: drop the old one's copies, then fetch the new one straight away.
-            if (!prefs.albumUrl().isEmpty()) AlbumSync.forget(ctx);
-            prefs.put("album_url", url);
-            prefs.edit().putString("album_status", "Waiting for first sync…").putBoolean("album_failed", false).apply();
-            Log.i(Prefs.TAG, "album link set via web");
-            AlbumSync.syncNow(ctx, "new album link");
-        }
+        Log.i(Prefs.TAG, "album link saved via web");
         sendJson(out, 200, "{\"ok\":true}");
     }
 

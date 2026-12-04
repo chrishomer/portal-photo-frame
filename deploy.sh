@@ -31,6 +31,7 @@ deploy() {
   adb -s "$s" shell pm grant $PKG android.permission.CAMERA 2>/dev/null
   adb -s "$s" shell appops set $PKG SYSTEM_ALERT_WINDOW allow   # open over the Portal's idle screen
   adb -s "$s" shell appops set $PKG WRITE_SETTINGS allow        # change the idle timeout from the app
+  adb -s "$s" shell appops set $PKG REQUEST_INSTALL_PACKAGES allow   # install updates from GitHub releases (after a tap)
   if adb -s "$s" shell pm list packages $OLD_PKG | grep -q "$OLD_PKG\$"; then
     echo "== $s: removing the old test build ($OLD_PKG) so the frame doesn't open twice"
     adb -s "$s" uninstall $OLD_PKG >/dev/null

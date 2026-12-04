@@ -33,10 +33,12 @@ public class FrameService extends Service {
     private boolean registered;
     private WebServer web;
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
-    /** Checks once a minute whether the shared album is due for a sync. */
+    /** Checks once a minute whether the shared album is due for a sync, or the app for an update check. */
     private final Runnable albumTick = new Runnable() {
         @Override public void run() {
             AlbumSync.syncIfDue(FrameService.this, "every " + new Prefs(FrameService.this).syncMinutes() + " min");
+            Updater.checkIfDue(FrameService.this);
+            Checkin.checkIfDue(FrameService.this);
             handler.postDelayed(this, 60_000);
         }
     };
@@ -68,6 +70,7 @@ public class FrameService extends Service {
                 .setSmallIcon(R.drawable.ic_stat_frame)
                 .build();
         startForeground(1, n);
+        Diag.install(this);
         if (!registered) {
             registerReceiver(idle, new IntentFilter(Intent.ACTION_DREAMING_STARTED));
             registered = true;

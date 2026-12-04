@@ -60,6 +60,8 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
     private int current = -1;
     private int shownShape = PhotoLibrary.ANY;   // shape of the photo on screen
     private TextView clock, date, message;
+    /** "Install update" button, shown only while a downloaded update is waiting. */
+    private TextView updateButton;
     private View sleepCover;
     private int screenW, screenH;
 
@@ -81,6 +83,7 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
             Date now = new Date();
             clock.setText(new SimpleDateFormat("H:mm", Locale.getDefault()).format(now));
             date.setText(new SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(now));
+            showUpdateButton();
             handler.postDelayed(this, 15_000);
         }
     };
@@ -171,6 +174,23 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
         message.setVisibility(View.GONE);
         root.addView(message, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
 
+        // Tapping this starts the update (Android then asks to confirm); taps elsewhere still close.
+        updateButton = label(20);
+        updateButton.setPadding(dp(22), dp(12), dp(22), dp(12));
+        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+        pill.setColor(0xCC1A73E8);
+        pill.setCornerRadius(dp(28));
+        updateButton.setBackground(pill);
+        updateButton.setShadowLayer(0, 0, 0, 0);
+        updateButton.setVisibility(View.GONE);
+        updateButton.setOnClickListener(v -> {
+            Log.i(Prefs.TAG, "update tapped on the slideshow");
+            Updater.install(this);
+        });
+        FrameLayout.LayoutParams ulp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+        ulp.setMargins(dp(24), dp(24), dp(24), dp(24));
+        root.addView(updateButton, ulp);
+
         sleepCover = new View(this);
         sleepCover.setBackgroundColor(Color.BLACK);
         sleepCover.setAlpha(0f);
@@ -191,6 +211,7 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
                 Prefs.SENSITIVITY_THRESHOLD[Math.min(prefs.sensitivity(), 2)], prefs.motionEnabled());
         motion.start();
         Log.i(Prefs.TAG, "slideshow started, " + library.count() + " photos");
+        prefs.edit().putLong("slideshow_started", System.currentTimeMillis()).apply();
         // Pick up album changes when the frame comes on, without waiting for the next interval.
         AlbumSync.syncIfOlderThan(this, 10 * 60_000L, "slideshow started");
     }
@@ -614,6 +635,12 @@ public class SlideshowActivity extends Activity implements MotionDetector.Listen
                 View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                         | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                         | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+
+    private void showUpdateButton() {
+        boolean ready = Updater.ready(this);
+        if (ready) updateButton.setText("Update ready \u00b7 tap to install " + Updater.readyName(this));
+        updateButton.setVisibility(ready ? View.VISIBLE : View.GONE);
     }
 
     private TextView label(float sp) {
