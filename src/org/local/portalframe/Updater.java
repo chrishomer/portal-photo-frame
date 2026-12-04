@@ -153,10 +153,18 @@ final class Updater {
     }
 
     /**
-     * Hand the downloaded APK to Android's installer, which asks for confirmation on screen.
+     * Shows the install guide ({@link InstallGuideActivity}), which then hands the downloaded APK to Android's installer, which asks for confirmation on screen.
      * The app is replaced (and restarted by BootReceiver) once someone taps Install.
      */
     static void install(Context c) {
+        if (!ready(c)) return;
+        Intent i = new Intent(c, InstallGuideActivity.class);
+        if (!(c instanceof android.app.Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        c.startActivity(i);
+    }
+
+    /** Starts the installer right away; {@link #install} shows the on-screen guide first. */
+    static void installNow(Context c) {
         final Context app = c.getApplicationContext();
         if (!ready(app)) return;
         worker.execute(() -> {
@@ -204,9 +212,34 @@ final class Updater {
             Log.i(Prefs.TAG, "update installed");
         } else {
             String msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-            String s = st == PackageInstaller.STATUS_FAILURE_ABORTED ? "Update cancelled" : "Update failed: " + msg;
+            String s;
+            if (st == PackageInstaller.STATUS_FAILURE_ABORTED) s = "Update cancelled";
+            else if (String.valueOf(msg).contains("VERIFICATION_FAILURE"))
+                s = "Update blocked by Meta's app checker (install it over USB instead)";
+            else s = "Update failed: " + msg;
             status(p, st != PackageInstaller.STATUS_FAILURE_ABORTED, s);
             Log.w(Prefs.TAG, "installer result " + st + ": " + msg);
+            android.widget.Toast.makeText(c.getApplicationContext(), s, android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /**
+     * Whether Meta's app checker (com.facebook.appverifier) will vet installs: it rejects any app
+     * not signed by Meta, so updates only install on the Portal while it's off
+     * ({@code adb shell settings put global package_verifier_enable 0}). Null when there's no
+     * checker (not a Portal) or the setting can't be read.
+     */
+    static Boolean metaCheckerOn(Context c) {
+        try {
+            c.getPackageManager().getPackageInfo("com.facebook.appverifier", 0);
+        } catch (Exception e) {
+            return null;
+        }
+        try {
+            String v = android.provider.Settings.Global.getString(c.getContentResolver(), "package_verifier_enable");
+            return v == null || !v.trim().equals("0");
+        } catch (Exception e) {
+            return null;
         }
     }
 

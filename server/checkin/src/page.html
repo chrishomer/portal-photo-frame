@@ -169,6 +169,7 @@ function render(d, refreshOnly) {
     kv("Screen", r.device?.screenOn === undefined ? null : (r.device.screenOn ? "on" : "off")),
     kv("Storage free", r.device?.freeMb != null ? r.device.freeMb + " MB" : null),
     kv("Local upload page", r.device?.uploadPage || null),
+    kv("Meta app checker", r.update?.metaChecker == null ? null : (r.update.metaChecker === "off" ? "off · remote updates can install" : "ON · remote updates will be blocked; turn it off over USB")),
     kv("Uptime", r.device?.uptimeMin != null ? Math.round(r.device.uptimeMin / 60) + " h" : null),
   ));
   if (r.crash) body.append(el("h2", {}, "Last crash"), el("pre", {}, r.crash));

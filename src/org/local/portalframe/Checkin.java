@@ -137,6 +137,8 @@ final class Checkin {
         JSONObject update = new JSONObject()
                 .put("status", p.updateStatus())
                 .put("ready", Updater.ready(c) ? Updater.readyName(c) : "");
+        Boolean checker = Updater.metaCheckerOn(c);
+        update.put("metaChecker", checker == null ? JSONObject.NULL : (checker ? "on" : "off"));
 
         JSONObject out = new JSONObject()
                 .put("at", System.currentTimeMillis())

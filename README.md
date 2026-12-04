@@ -75,7 +75,12 @@ The two permissions let the app show over the Portal's idle screen and adjust th
 - **Swipe** left for the next photo, right for the previous one.
 - **Settings:** while photos are showing, press and hold the screen for a second. A short tap closes
   the frame until the Portal is idle again.
-- **Update:** install again the same way. Photos, album link and settings stay.
+- **Update:** install again the same way. Photos, album link and settings stay. Or update from
+  GitHub releases (`./publish-update.sh`): the Portal downloads new versions itself and shows
+  **Install update**, which needs one tap. Meta's app checker on the Portal blocks these
+  on-device updates unless it's turned off once over USB:
+  `adb shell settings put global package_verifier_enable 0` (it then also stops vetting any other
+  app installed on the Portal). The check-in status page shows whether it's on.
 
 ## Questions
 
